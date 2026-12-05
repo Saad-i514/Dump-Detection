@@ -85,6 +85,18 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+# Expose Prometheus application metrics at /metrics (request count, status codes, latency)
+try:
+    from prometheus_fastapi_instrumentator import Instrumentator
+
+    Instrumentator(
+        should_group_status_codes=False,
+        should_ignore_untemplated=True,
+        excluded_handlers=["/metrics"],
+    ).instrument(app).expose(app, endpoint="/metrics", include_in_schema=False)
+except Exception as exc:
+    logger.warning(f"Prometheus instrumentation skipped: {exc}")
+
 
 # Mount Uploads directory as Static Files for image/video access
 try:

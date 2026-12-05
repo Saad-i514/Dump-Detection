@@ -13,3 +13,4 @@ pillow>=10.4.0
 requests>=2.32.0
 bcrypt>=4.1.0
 PyJWT>=2.8.0
+prometheus-fastapi-instrumentator>=7.0.0

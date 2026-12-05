@@ -51,3 +51,7 @@ infra/aws-cicd/.terraform/
 infra/aws-cicd/*.tfstate*
 infra/aws-cicd/*.tfplan
 infra/aws-cicd/*.auto.tfvars
+infra/aws-k8s/.terraform/
+infra/aws-k8s/*.tfstate*
+infra/aws-k8s/*.tfplan
+infra/aws-k8s/*.auto.tfvars

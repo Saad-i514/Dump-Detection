@@ -1,0 +1,95 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: roadwatch-alerts
+  namespace: monitoring
+  labels:
+    release: monitoring
+spec:
+  groups:
+    - name: roadwatch.infrastructure
+      rules:
+        - alert: HighHostCpuUsage
+          expr: 100 - (avg by (instance) (rate(node_cpu_seconds_total{mode="idle"}[5m])) * 100) > 80
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: "High CPU usage on {{ $labels.instance }}"
+            description: "CPU utilization has exceeded 80% for 5 minutes (current: {{ printf \"%.1f\" $value }}%)."
+
+        - alert: HighHostMemoryUsage
+          expr: (1 - (node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes)) * 100 > 85
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: "High memory usage on {{ $labels.instance }}"
+            description: "Memory utilization has exceeded 85% for 5 minutes (current: {{ printf \"%.1f\" $value }}%)."
+
+        - alert: HighHostDiskUsage
+          expr: (1 - (node_filesystem_avail_bytes{fstype!~"tmpfs|overlay|squashfs"} / node_filesystem_size_bytes{fstype!~"tmpfs|overlay|squashfs"})) * 100 > 85
+          for: 5m
+          labels:
+            severity: critical
+          annotations:
+            summary: "High disk usage on {{ $labels.instance }} ({{ $labels.mountpoint }})"
+            description: "Disk usage has exceeded 85% (current: {{ printf \"%.1f\" $value }}%)."
+
+    - name: roadwatch.kubernetes
+      rules:
+        - alert: KubernetesNodeUnavailable
+          expr: kube_node_status_condition{condition="Ready",status="true"} == 0
+          for: 2m
+          labels:
+            severity: critical
+          annotations:
+            summary: "Kubernetes node {{ $labels.node }} is NotReady"
+            description: "Node {{ $labels.node }} has been NotReady for more than 2 minutes."
+
+        - alert: PodCrashLooping
+          expr: max_over_time(kube_pod_container_status_waiting_reason{reason="CrashLoopBackOff"}[5m]) >= 1
+          for: 3m
+          labels:
+            severity: critical
+          annotations:
+            summary: "Pod {{ $labels.namespace }}/{{ $labels.pod }} is crash looping"
+            description: "Container {{ $labels.container }} in {{ $labels.namespace }}/{{ $labels.pod }} is in CrashLoopBackOff."
+
+        - alert: RepeatedContainerRestarts
+          expr: increase(kube_pod_container_status_restarts_total[15m]) > 3
+          for: 2m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Repeated restarts on {{ $labels.namespace }}/{{ $labels.pod }}"
+            description: "Container {{ $labels.container }} restarted {{ printf \"%.0f\" $value }} times in the last 15 minutes."
+
+        - alert: DeploymentFailedReplicas
+          expr: kube_deployment_spec_replicas{namespace="roadwatch"} != kube_deployment_status_replicas_available{namespace="roadwatch"}
+          for: 5m
+          labels:
+            severity: critical
+          annotations:
+            summary: "Deployment {{ $labels.deployment }} has unavailable replicas"
+            description: "Available replicas do not match desired replicas in namespace roadwatch for 5m."
+
+    - name: roadwatch.application
+      rules:
+        - alert: RoadWatchApplicationUnavailable
+          expr: absent(up{job="roadwatch-backend"} == 1) or sum(up{job="roadwatch-backend"}) == 0
+          for: 1m
+          labels:
+            severity: critical
+          annotations:
+            summary: "RoadWatch backend is unavailable"
+            description: "Zero healthy RoadWatch backend endpoints are responding to Prometheus scrapes."
+
+        - alert: HighApplicationErrorRate
+          expr: (sum(rate(http_requests_total{job="roadwatch-backend",status=~"5.."}[5m])) / clamp_min(sum(rate(http_requests_total{job="roadwatch-backend"}[5m])), 0.001)) * 100 > 5
+          for: 3m
+          labels:
+            severity: critical
+          annotations:
+            summary: "High HTTP 5xx error rate on RoadWatch backend"
+            description: "More than 5% of HTTP requests returned 5xx over the last 5 minutes."

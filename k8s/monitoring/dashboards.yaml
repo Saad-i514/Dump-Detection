@@ -1,0 +1,115 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: grafana-dashboard-roadwatch-app
+  namespace: monitoring
+  labels:
+    grafana_dashboard: "1"
+data:
+  roadwatch-application.json: |
+    {
+      "title": "RoadWatch - Application Performance",
+      "uid": "roadwatch-app-perf",
+      "schemaVersion": 39,
+      "version": 1,
+      "refresh": "15s",
+      "panels": [
+        {
+          "type": "stat",
+          "title": "Backend Targets UP",
+          "gridPos": {"x": 0, "y": 0, "w": 6, "h": 4},
+          "targets": [{"expr": "sum(up{job=\"roadwatch-backend\"})", "refId": "A"}]
+        },
+        {
+          "type": "stat",
+          "title": "Requests / sec",
+          "gridPos": {"x": 6, "y": 0, "w": 6, "h": 4},
+          "targets": [{"expr": "sum(rate(http_requests_total{job=\"roadwatch-backend\"}[5m]))", "refId": "A"}]
+        },
+        {
+          "type": "stat",
+          "title": "HTTP 5xx Error Rate (%)",
+          "gridPos": {"x": 12, "y": 0, "w": 6, "h": 4},
+          "targets": [{"expr": "(sum(rate(http_requests_total{job=\"roadwatch-backend\",status=~\"5..\"}[5m])) / clamp_min(sum(rate(http_requests_total{job=\"roadwatch-backend\"}[5m])), 0.001)) * 100", "refId": "A"}]
+        },
+        {
+          "type": "stat",
+          "title": "P95 Latency (s)",
+          "gridPos": {"x": 18, "y": 0, "w": 6, "h": 4},
+          "targets": [{"expr": "histogram_quantile(0.95, sum(rate(http_request_duration_seconds_bucket{job=\"roadwatch-backend\"}[5m])) by (le))", "refId": "A"}]
+        },
+        {
+          "type": "timeseries",
+          "title": "HTTP Requests by Status Code",
+          "gridPos": {"x": 0, "y": 4, "w": 12, "h": 8},
+          "targets": [{"expr": "sum by (status) (rate(http_requests_total{job=\"roadwatch-backend\"}[5m]))", "legendFormat": "HTTP {{status}}", "refId": "A"}]
+        },
+        {
+          "type": "timeseries",
+          "title": "Request Latency Quantiles (P50 / P95)",
+          "gridPos": {"x": 12, "y": 4, "w": 12, "h": 8},
+          "targets": [
+            {"expr": "histogram_quantile(0.50, sum(rate(http_request_duration_seconds_bucket{job=\"roadwatch-backend\"}[5m])) by (le))", "legendFormat": "P50", "refId": "A"},
+            {"expr": "histogram_quantile(0.95, sum(rate(http_request_duration_seconds_bucket{job=\"roadwatch-backend\"}[5m])) by (le))", "legendFormat": "P95", "refId": "B"}
+          ]
+        }
+      ]
+    }
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: grafana-dashboard-jenkins
+  namespace: monitoring
+  labels:
+    grafana_dashboard: "1"
+data:
+  jenkins-cicd.json: |
+    {
+      "title": "RoadWatch - Jenkins CI/CD & EC2",
+      "uid": "roadwatch-jenkins-cicd",
+      "schemaVersion": 39,
+      "version": 1,
+      "refresh": "30s",
+      "panels": [
+        {
+          "type": "stat",
+          "title": "Jenkins Target UP",
+          "gridPos": {"x": 0, "y": 0, "w": 6, "h": 4},
+          "targets": [{"expr": "up{job=\"jenkins-metrics\"}", "refId": "A"}]
+        },
+        {
+          "type": "stat",
+          "title": "Executors In Use",
+          "gridPos": {"x": 6, "y": 0, "w": 6, "h": 4},
+          "targets": [{"expr": "jenkins_executor_in_use_value", "refId": "A"}]
+        },
+        {
+          "type": "stat",
+          "title": "Jenkins EC2 CPU (%)",
+          "gridPos": {"x": 12, "y": 0, "w": 6, "h": 4},
+          "targets": [{"expr": "100 - (avg(rate(node_cpu_seconds_total{job=\"jenkins-node-exporter\",mode=\"idle\"}[5m])) * 100)", "refId": "A"}]
+        },
+        {
+          "type": "stat",
+          "title": "Jenkins EC2 Memory (%)",
+          "gridPos": {"x": 18, "y": 0, "w": 6, "h": 4},
+          "targets": [{"expr": "(1 - (node_memory_MemAvailable_bytes{job=\"jenkins-node-exporter\"} / node_memory_MemTotal_bytes{job=\"jenkins-node-exporter\"})) * 100", "refId": "A"}]
+        },
+        {
+          "type": "timeseries",
+          "title": "Jenkins Builds Total (Success / Failure)",
+          "gridPos": {"x": 0, "y": 4, "w": 12, "h": 8},
+          "targets": [
+            {"expr": "default_jenkins_builds_success_build_count", "legendFormat": "Success Builds", "refId": "A"},
+            {"expr": "default_jenkins_builds_failed_build_count", "legendFormat": "Failed Builds", "refId": "B"}
+          ]
+        },
+        {
+          "type": "timeseries",
+          "title": "Jenkins JVM Heap Used (MB)",
+          "gridPos": {"x": 12, "y": 4, "w": 12, "h": 8},
+          "targets": [{"expr": "vm_memory_heap_used / 1048576", "legendFormat": "Heap MB", "refId": "A"}]
+        }
+      ]
+    }

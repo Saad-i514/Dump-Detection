@@ -1,0 +1,31 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: roadwatch-backend
+  namespace: roadwatch
+  labels:
+    app: roadwatch-backend
+spec:
+  type: ClusterIP
+  selector:
+    app: roadwatch-backend
+  ports:
+    - name: http
+      port: 8000
+      targetPort: http
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: roadwatch-frontend
+  namespace: roadwatch
+  labels:
+    app: roadwatch-frontend
+spec:
+  type: ClusterIP
+  selector:
+    app: roadwatch-frontend
+  ports:
+    - name: http
+      port: 3000
+      targetPort: http

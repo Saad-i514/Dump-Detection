@@ -1,0 +1,54 @@
+# AWS Infrastructure & Terraform Guide
+
+## 1. Account & Region
+- **AWS Account ID**: `387030538614`
+- **Region**: `ap-southeast-1` (Asia Pacific – Singapore)
+- **VPC**: Default VPC `vpc-0a50391056291766e` (`172.31.0.0/16`)
+- **Subnet**: `subnet-05e0f71e05082c9ec` (`ap-southeast-1a`)
+- **Key Pair**: `roadwatch-deploy-key` (Ed25519, stored locally at `~/.ssh/roadwatch-deploy-key.pem`)
+
+## 2. EC2 Instances
+
+| Instance | ID | Type | Storage | Public IP | Private IP | Purpose |
+| --- | --- | --- | --- | --- | --- | --- |
+| `roadwatch-jenkins` | `i-0b4e314bdd29d574f` | `t3.small` | 30 GB `gp3` + 2 GB swap | `18.143.139.31` | `172.31.32.27` | Jenkins LTS, Docker Engine, `kubectl`, Helm, AWS CLI, Node Exporter (`:9100`), Jenkins `/prometheus` |
+| `roadwatch-k8s-cp` | `i-0b4c7d5412a589a27` | `m7i-flex.large` (2 vCPU / 8 GB RAM) | 40 GB `gp3` | `13.229.211.141` | `172.31.46.37` | Self-managed Kubernetes v1.31 (`containerd`, `kubeadm`), Calico CNI, Ingress-NGINX, Metrics Server, RoadWatch app, Prometheus + Grafana + Alertmanager |
+| `roadwatch-app` *(legacy Docker Compose)* | `i-0d9678b73a6b3bba1` | `t3.small` | 20 GB `gp3` | `13.229.82.40` | `172.31.40.157` | Preserved untouched from initial 2-EC2 Docker Compose deployment |
+| `dump-detection` *(external ML)* | `i-060780cf7ac3abb2c` | `t3.small` | — | `47.129.70.209` | `172.31.29.187` | External YOLO ML inference service behind `https://d27aph0gu4g2ie.cloudfront.net` (untouched) |
+
+## 3. IAM Roles (Instance Profiles — Zero Static Keys)
+- **`roadwatch-jenkins-role` (`roadwatch-jenkins-profile`)**: Scoped ECR push/pull strictly on `arn:aws:ecr:ap-southeast-1:387030538614:repository/roadwatch-*`.
+- **`roadwatch-k8s-role` (`roadwatch-k8s-profile`)**: Scoped ECR read-only pull (`GetAuthorizationToken`, `BatchCheckLayerAvailability`, `GetDownloadUrlForLayer`, `BatchGetImage`, `DescribeImages`) on `roadwatch-*`, consumed by `kubelet`'s `ecr-credential-provider`.
+
+## 4. Security Groups
+- **`roadwatch-jenkins-sg` (`sg-0a38baa0107ef6ff1`)**:
+  - `22` (SSH): Admin IP only (`154.192.12.59/32`)
+  - `8080` (Jenkins): Admin IP + official GitHub webhook CIDRs + `roadwatch-k8s-sg` (for `/prometheus` scrape)
+  - `9100` (Node Exporter): `roadwatch-k8s-sg` only (private VPC)
+- **`roadwatch-k8s-sg` (`sg-08abfd858be618663`)**:
+  - `22` (SSH): Admin IP + `roadwatch-jenkins-sg`
+  - `6443` (Kubernetes API): `roadwatch-jenkins-sg` + Admin IP only (**never public**)
+  - `80` & `443` (Ingress-NGINX): `0.0.0.0/0`
+  - All intra-cluster traffic: self-referencing SG (`self = true`) for Phase 10 worker nodes
+
+## 5. Terraform Management & Phase 10 Expansion (4-Instance Cluster)
+All Kubernetes AWS infrastructure lives in [`infra/aws-k8s/`](../infra/aws-k8s/main.tf).
+
+To expand from 2 instances to **4 instances** (Jenkins + K8s Control Plane + Worker 1 + Worker 2):
+```bash
+cd infra/aws-k8s
+terraform plan -var="worker_count=2" -var="k8s_worker_instance_type=c7i-flex.large"
+# Review plan, then apply:
+terraform apply -var="worker_count=2" -var="k8s_worker_instance_type=c7i-flex.large"
+```
+Then generate a join command on `roadwatch-k8s-cp` (`sudo kubeadm token create --print-join-command`), run it on both workers, and re-taint the control plane (`kubectl taint nodes ip-172-31-46-37 node-role.kubernetes.io/control-plane:NoSchedule`) so workloads run exclusively on workers.
+
+## 6. Phase 11 Production Readiness Roadmap
+> **Important:** A single control-plane node (`roadwatch-k8s-cp`) is a **control-plane single point of failure (SPOF)** and does **not** provide full Kubernetes control-plane HA.
+
+For full production HA:
+1. **3 Control-Plane Nodes** across 3 AZs (`ap-southeast-1a/1b/1c`) with stacked or external etcd behind an **AWS Network Load Balancer (NLB)** on port `6443`.
+2. **Managed TLS / HTTPS** via `cert-manager` + Let's Encrypt (or ACM on ALB/NLB) with a custom domain for RoadWatch and Grafana.
+3. **Multi-AZ Persistent Storage** via AWS EBS CSI Driver / EFS CSI Driver (replacing single-node `local-path`) and **external Neon/RDS PostgreSQL**.
+4. **Automated etcd Snapshots** (`etcdctl snapshot save`) uploaded to versioned S3 buckets on a cron schedule.
+5. **Centralized Log Aggregation** (Loki + Promtail or Fluent Bit → CloudWatch/OpenSearch).

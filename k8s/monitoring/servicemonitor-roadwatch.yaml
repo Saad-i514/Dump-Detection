@@ -1,0 +1,18 @@
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: roadwatch-backend
+  namespace: monitoring
+  labels:
+    release: monitoring
+spec:
+  namespaceSelector:
+    matchNames:
+      - roadwatch
+  selector:
+    matchLabels:
+      app: roadwatch-backend
+  endpoints:
+    - port: http
+      path: /metrics
+      interval: 15s
