@@ -8,7 +8,7 @@
 
 ## 2. Jenkins Credentials (Encrypted Credentials Store)
 - `k8s-jenkins-kubeconfig` (Secret File): Least-privilege `jenkins-deployer` ServiceAccount kubeconfig targeting `https://172.31.46.37:6443` over private VPC (scoped strictly to `roadwatch` namespace).
-- `k8s-app-url` (Secret Text): `http://172.31.46.37` (private VPC Ingress endpoint for Stage 12 health checks).
+- `k8s-app-url` (Secret Text): `http://172.31.39.47` (Worker 1 private VPC Ingress endpoint for Stage 12 health checks).
 
 ## 3. Pipeline Stages (`Jenkinsfile`)
 1. **GitHub Checkout** — checks out `main`, computes `IMAGE_TAG = "${BUILD_NUMBER}-${GIT_COMMIT_SHORT}"`

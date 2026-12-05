@@ -3,7 +3,7 @@
 ## 1. Stack Overview (`monitoring` Namespace)
 Installed via Helm chart `prometheus-community/kube-prometheus-stack` using [`k8s/monitoring/kube-prometheus-values.yaml`](../k8s/monitoring/kube-prometheus-values.yaml):
 - **Prometheus**: `5Gi` persistent PVC (`local-path`), 7-day retention, ClusterIP only (**NOT exposed publicly**).
-- **Grafana**: `2Gi` persistent PVC, authenticated UI at `http://13.229.211.141/grafana`, Prometheus auto-provisioned as default datasource, sidecar dashboard provisioning (`grafana_dashboard: "1"`).
+- **Grafana**: `2Gi` persistent PVC, authenticated HTTPS UI at `https://d7wo3mfkaafg6.cloudfront.net/grafana`, Prometheus auto-provisioned as default datasource, sidecar dashboard provisioning (`grafana_dashboard: "1"`).
   - Username: `admin`
   - Password: stored on `roadwatch-k8s-cp` at `/root/grafana-admin-pass` (`sudo cat /root/grafana-admin-pass`).
 - **Alertmanager**: `1Gi` persistent PVC, ClusterIP only.
@@ -11,7 +11,7 @@ Installed via Helm chart `prometheus-community/kube-prometheus-stack` using [`k8
 - **kube-state-metrics**: Exposes Kubernetes object states (nodes, pods, deployments, restarts, quotas).
 
 ## 2. Monitored Targets
-1. **Infrastructure**: K8s EC2 (`node-exporter` DaemonSet) + Jenkins EC2 (`172.31.32.27:9100`)
+1. **Infrastructure**: All 3 Kubernetes EC2 nodes (`node-exporter` DaemonSet on Control Plane, Worker 1, Worker 2) + Jenkins EC2 (`172.31.32.27:9100`)
 2. **Kubernetes**: API server, kubelet, cAdvisor, CoreDNS, kube-state-metrics
 3. **Jenkins**: `172.31.32.27:8080/prometheus` (via Jenkins Prometheus Metrics plugin)
 4. **Application**: `roadwatch-backend` pods at `/metrics` via `ServiceMonitor` (`prometheus-fastapi-instrumentator`: request counts, status codes, latency histograms)

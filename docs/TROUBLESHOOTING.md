@@ -36,9 +36,12 @@ kubectl -n monitoring get pods,pvc,servicemonitor,prometheusrule
 kubectl -n monitoring logs -l app.kubernetes.io/name=grafana --tail=50
 kubectl -n monitoring logs -l app.kubernetes.io/name=prometheus --tail=50
 
-# Check active Prometheus targets from inside cluster
-kubectl -n monitoring exec -it prometheus-monitoring-kube-prometheus-prometheus-0 -c prometheus -- \
-  wget -qO- 'http://127.0.0.1:9090/api/v1/targets?state=active' | head -c 1000
+# Check active Prometheus targets via ClusterIP
+PROM_IP=$(kubectl -n monitoring get svc monitoring-kube-prometheus-prometheus -o jsonpath='{.spec.clusterIP}')
+curl -fsS "http://${PROM_IP}:9090/api/v1/targets?state=active" | head -c 1000
+
+# Generate a fresh 2-hour Headlamp Kubernetes Dashboard login token
+kubectl -n kubernetes-dashboard create token dashboard-admin --duration=2h
 ```
 
 ## 5. Emergency Rollback
