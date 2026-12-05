@@ -2,11 +2,11 @@
 
 This repository runs a complete, Terraform-managed AWS DevOps platform using **Jenkins**, **Docker**, **AWS ECR**, **self-managed Kubernetes (`kubeadm` + `containerd`)**, **Prometheus**, **Grafana**, and **Alertmanager**.
 
-## Live Endpoints
-- **RoadWatch Application (Kubernetes Ingress)**: `http://13.229.211.141/`
-- **Backend Swagger API Docs**: `http://13.229.211.141/docs`
-- **Backend Health Check**: `http://13.229.211.141/api/v1/health`
-- **Grafana Monitoring Dashboards**: `http://13.229.211.141/grafana` *(username `admin`; password on K8s EC2 at `/root/grafana-admin-pass`)*
+## Live Endpoints (4-Instance Cluster)
+- **RoadWatch Application (Worker 1 Ingress)**: `http://47.129.229.182/` (also reachable via Worker 2: `http://56.10.189.211/`)
+- **Backend Swagger API Docs**: `http://47.129.229.182/docs`
+- **Backend Health Check**: `http://47.129.229.182/api/v1/health`
+- **Grafana Monitoring Dashboards**: `http://47.129.229.182/grafana` *(username `admin`; password on K8s Control Plane at `/root/grafana-admin-pass`)*
 - **Jenkins CI/CD Dashboard** *(restricted to admin IP)*: `http://18.143.139.31:8080` *(username `admin`; password on Jenkins EC2 at `/root/jenkins-admin-pass`)*
 
 ## Architecture Diagram

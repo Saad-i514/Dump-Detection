@@ -20,6 +20,11 @@ spec:
         - podSelector:
             matchLabels:
               app: roadwatch-frontend
+        # Allow hostNetwork Ingress-NGINX controllers on cluster nodes over private VPC / VXLAN tunnel
+        - ipBlock:
+            cidr: 172.31.0.0/16
+        - ipBlock:
+            cidr: 192.168.0.0/16
       ports:
         - protocol: TCP
           port: 8000
@@ -40,6 +45,10 @@ spec:
         - namespaceSelector:
             matchLabels:
               kubernetes.io/metadata.name: ingress-nginx
+        - ipBlock:
+            cidr: 172.31.0.0/16
+        - ipBlock:
+            cidr: 192.168.0.0/16
       ports:
         - protocol: TCP
           port: 3000
