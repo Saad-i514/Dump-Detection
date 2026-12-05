@@ -12,7 +12,9 @@
 | Instance | ID | Type | Storage | Public IP | Private IP | Purpose |
 | --- | --- | --- | --- | --- | --- | --- |
 | `roadwatch-jenkins` | `i-0b4e314bdd29d574f` | `t3.small` | 30 GB `gp3` + 2 GB swap | `18.143.139.31` | `172.31.32.27` | Jenkins LTS, Docker Engine, `kubectl`, Helm, AWS CLI, Node Exporter (`:9100`), Jenkins `/prometheus` |
-| `roadwatch-k8s-cp` | `i-0b4c7d5412a589a27` | `m7i-flex.large` (2 vCPU / 8 GB RAM) | 40 GB `gp3` | `13.229.211.141` | `172.31.46.37` | Self-managed Kubernetes v1.31 (`containerd`, `kubeadm`), Calico CNI, Ingress-NGINX, Metrics Server, RoadWatch app, Prometheus + Grafana + Alertmanager |
+| `roadwatch-k8s-cp` | `i-0b4c7d5412a589a27` | `m7i-flex.large` (2 vCPU / 8 GB RAM) | 40 GB `gp3` | `13.229.211.141` | `172.31.46.37` | Self-managed Kubernetes v1.31 Control Plane (`containerd`, `kubeadm`), Calico CNI, Ingress-NGINX, Metrics Server |
+| `roadwatch-k8s-worker-1` | `i-00fccd03a1f8d0cae` | `c7i-flex.large` (2 vCPU / 4 GB RAM) | 30 GB `gp3` | `47.129.229.182` | `172.31.39.47` | Kubernetes Worker 1 (`containerd`, `kubelet`, `ecr-credential-provider`, application & monitoring workloads) |
+| `roadwatch-k8s-worker-2` | `i-0263a4e0feab98444` | `c7i-flex.large` (2 vCPU / 4 GB RAM) | 30 GB `gp3` | `56.10.189.211` | `172.31.32.151` | Kubernetes Worker 2 (`containerd`, `kubelet`, `ecr-credential-provider`, application & monitoring workloads) |
 | `roadwatch-app` *(legacy Docker Compose)* | `i-0d9678b73a6b3bba1` | `t3.small` | 20 GB `gp3` | `13.229.82.40` | `172.31.40.157` | Preserved untouched from initial 2-EC2 Docker Compose deployment |
 | `dump-detection` *(external ML)* | `i-060780cf7ac3abb2c` | `t3.small` | — | `47.129.70.209` | `172.31.29.187` | External YOLO ML inference service behind `https://d27aph0gu4g2ie.cloudfront.net` (untouched) |
 
