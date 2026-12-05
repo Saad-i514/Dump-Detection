@@ -1,0 +1,38 @@
+{
+  "region": "ap-southeast-1",
+  "account_id": "387030538614",
+  "vpc_id": "vpc-0a50391056291766e",
+  "subnet_id": "subnet-05e0f71e05082c9ec",
+  "ami_id": "ami-0e4f0eb7047bced24",
+  "key_pair": "roadwatch-deploy-key",
+  "ecr_repositories": [
+    "387030538614.dkr.ecr.ap-southeast-1.amazonaws.com/roadwatch-backend",
+    "387030538614.dkr.ecr.ap-southeast-1.amazonaws.com/roadwatch-frontend"
+  ],
+  "iam": {
+    "jenkins_role": "arn:aws:iam::387030538614:role/roadwatch-jenkins-role",
+    "jenkins_instance_profile": "roadwatch-jenkins-profile",
+    "app_role": "arn:aws:iam::387030538614:role/roadwatch-app-role",
+    "app_instance_profile": "roadwatch-app-profile"
+  },
+  "security_groups": {
+    "jenkins": "sg-0a38baa0107ef6ff1",
+    "app": "sg-03880c075c5cd3faa"
+  },
+  "instances": {
+    "jenkins": {
+      "instance_id": "i-0b4e314bdd29d574f",
+      "name": "roadwatch-jenkins",
+      "instance_type": "t3.small",
+      "public_ip": "18.143.139.31",
+      "private_ip": "172.31.32.27"
+    },
+    "app": {
+      "instance_id": "i-0d9678b73a6b3bba1",
+      "name": "roadwatch-app",
+      "instance_type": "t3.small",
+      "public_ip": "13.229.82.40",
+      "private_ip": "172.31.40.157"
+    }
+  }
+}

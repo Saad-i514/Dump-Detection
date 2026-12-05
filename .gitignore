@@ -47,3 +47,7 @@ infra/*.tfstate*
 infra/*.tfplan
 infra/*.auto.tfvars
 infra/crash.log
+infra/aws-cicd/.terraform/
+infra/aws-cicd/*.tfstate*
+infra/aws-cicd/*.tfplan
+infra/aws-cicd/*.auto.tfvars
