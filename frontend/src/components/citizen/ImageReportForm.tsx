@@ -1,0 +1,789 @@
+"use client";
+
+import {
+  useEffect,
+  useRef,
+  useState,
+  type ChangeEvent,
+  type DragEvent,
+} from "react";
+import dynamic from "next/dynamic";
+import { useForm } from "react-hook-form";
+import {
+  AlertCircle,
+  Camera,
+  Crosshair,
+  Info,
+  Loader2,
+  MapPin,
+  Upload,
+  X,
+} from "lucide-react";
+import { useAuth } from "@/components/auth/AuthProvider";
+import { DetectionResultCard } from "@/components/citizen/DetectionResultCard";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Skeleton } from "@/components/ui/skeleton";
+import { ApiError, submitImageReport } from "@/lib/api";
+import { cacheTicketMedia } from "@/lib/media-cache";
+import { saveUserTicket } from "@/lib/user-tickets";
+import { cn } from "@/lib/utils";
+import type { ImageReportResultResponse, RoadTier } from "@/types/api";
+
+const DEFAULT_COORDS = {
+  latitude: 33.6007,
+  longitude: 73.0679,
+} as const;
+
+const LocationPickerMap = dynamic(
+  () => import("./LocationPickerMap").then((mod) => mod.LocationPickerMap),
+  {
+    ssr: false,
+    loading: () => (
+      <Skeleton className="h-64 w-full rounded-xl sm:h-72" />
+    ),
+  },
+);
+
+interface ImageReportFormValues {
+  road_name: string;
+  road_tier: RoadTier;
+  reporter_name: string;
+  latitude: number;
+  longitude: number;
+}
+
+export interface ImageReportFormProps {
+  onSuccess?: (
+    result: ImageReportResultResponse,
+    previewUrl: string | null,
+  ) => void;
+  onTrackTicket?: (ticketCode: string) => void;
+}
+
+const ROAD_TIER_LABELS: Record<RoadTier, string> = {
+  highway: "Highway",
+  main_road: "Main Road",
+  residential: "Residential",
+};
+
+/**
+ * Lightweight, zero-dependency JPEG EXIF GPS parser.
+ * Wrapped in try/catch so non-JPEG or EXIF-stripped photos never fail.
+ */
+async function extractExifGps(
+  file: File,
+): Promise<{ latitude: number; longitude: number } | null> {
+  try {
+    const slice = file.slice(0, 131072);
+    const buffer = await slice.arrayBuffer();
+    const view = new DataView(buffer);
+
+    if (view.byteLength < 12 || view.getUint16(0, false) !== 0xffd8) {
+      return null;
+    }
+
+    let offset = 2;
+    while (offset + 4 <= view.byteLength) {
+      const marker = view.getUint16(offset, false);
+      offset += 2;
+
+      if (marker === 0xffe1) {
+        if (offset + 8 > view.byteLength) return null;
+        const exifHeader = view.getUint32(offset + 2, false);
+        if (exifHeader !== 0x45786966) return null; // "Exif"
+
+        const tiffStart = offset + 8;
+        if (tiffStart + 8 > view.byteLength) return null;
+
+        const littleEndian = view.getUint16(tiffStart, false) === 0x4949;
+        const firstIfdOffset = view.getUint32(tiffStart + 4, littleEndian);
+        const ifd0Start = tiffStart + firstIfdOffset;
+        if (ifd0Start + 2 > view.byteLength) return null;
+
+        const entries = view.getUint16(ifd0Start, littleEndian);
+        let gpsIfdOffset: number | null = null;
+
+        for (let i = 0; i < entries; i++) {
+          const entryOffset = ifd0Start + 2 + i * 12;
+          if (entryOffset + 12 > view.byteLength) break;
+          const tag = view.getUint16(entryOffset, littleEndian);
+          if (tag === 0x8825) {
+            gpsIfdOffset = view.getUint32(entryOffset + 8, littleEndian);
+            break;
+          }
+        }
+
+        if (gpsIfdOffset === null) return null;
+        const gpsStart = tiffStart + gpsIfdOffset;
+        if (gpsStart + 2 > view.byteLength) return null;
+
+        const gpsEntries = view.getUint16(gpsStart, littleEndian);
+        let latRef: string | null = null;
+        let lngRef: string | null = null;
+        let latValues: [number, number, number] | null = null;
+        let lngValues: [number, number, number] | null = null;
+
+        const readRationals = (
+          valueOffset: number,
+        ): [number, number, number] | null => {
+          const abs = tiffStart + valueOffset;
+          if (abs + 24 > view.byteLength) return null;
+          const nums: number[] = [];
+          for (let j = 0; j < 3; j++) {
+            const num = view.getUint32(abs + j * 8, littleEndian);
+            const den = view.getUint32(abs + j * 8 + 4, littleEndian);
+            if (den === 0) return null;
+            nums.push(num / den);
+          }
+          return [nums[0], nums[1], nums[2]];
+        };
+
+        for (let i = 0; i < gpsEntries; i++) {
+          const entryOffset = gpsStart + 2 + i * 12;
+          if (entryOffset + 12 > view.byteLength) break;
+          const tag = view.getUint16(entryOffset, littleEndian);
+
+          if (tag === 0x0001) {
+            latRef = String.fromCharCode(view.getUint8(entryOffset + 8));
+          } else if (tag === 0x0002) {
+            latValues = readRationals(
+              view.getUint32(entryOffset + 8, littleEndian),
+            );
+          } else if (tag === 0x0003) {
+            lngRef = String.fromCharCode(view.getUint8(entryOffset + 8));
+          } else if (tag === 0x0004) {
+            lngValues = readRationals(
+              view.getUint32(entryOffset + 8, littleEndian),
+            );
+          }
+        }
+
+        if (!latValues || !lngValues) return null;
+
+        let lat = latValues[0] + latValues[1] / 60 + latValues[2] / 3600;
+        let lng = lngValues[0] + lngValues[1] / 60 + lngValues[2] / 3600;
+
+        if (latRef === "S") lat = -lat;
+        if (lngRef === "W") lng = -lng;
+
+        if (
+          Number.isFinite(lat) &&
+          Number.isFinite(lng) &&
+          lat >= -90 &&
+          lat <= 90 &&
+          lng >= -180 &&
+          lng <= 180 &&
+          !(lat === 0 && lng === 0)
+        ) {
+          return {
+            latitude: Number(lat.toFixed(6)),
+            longitude: Number(lng.toFixed(6)),
+          };
+        }
+
+        return null;
+      }
+
+      if ((marker & 0xff00) !== 0xff00) break;
+      if (offset + 2 > view.byteLength) break;
+      const segmentLength = view.getUint16(offset, false);
+      if (segmentLength < 2) break;
+      offset += segmentLength;
+    }
+
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+export function ImageReportForm({
+  onSuccess,
+  onTrackTicket,
+}: ImageReportFormProps) {
+  const { session } = useAuth();
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [isDragging, setIsDragging] = useState(false);
+  const [exifExtracted, setExifExtracted] = useState(false);
+
+  const [gpsLoading, setGpsLoading] = useState(false);
+  const [gpsError, setGpsError] = useState<string | null>(null);
+
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const [submitResult, setSubmitResult] =
+    useState<ImageReportResultResponse | null>(null);
+
+  const {
+    register,
+    handleSubmit,
+    setValue,
+    watch,
+    reset,
+    formState: { errors, isSubmitting },
+  } = useForm<ImageReportFormValues>({
+    defaultValues: {
+      road_name: "",
+      road_tier: "main_road",
+      reporter_name: "",
+      latitude: DEFAULT_COORDS.latitude,
+      longitude: DEFAULT_COORDS.longitude,
+    },
+  });
+
+  const latitude = watch("latitude");
+  const longitude = watch("longitude");
+  const roadTier = watch("road_tier");
+
+  useEffect(() => {
+    return () => {
+      if (previewUrl) {
+        URL.revokeObjectURL(previewUrl);
+      }
+    };
+  }, [previewUrl]);
+
+  async function handleFileSelection(file: File | null) {
+    setSubmitError(null);
+    setExifExtracted(false);
+
+    if (previewUrl) {
+      URL.revokeObjectURL(previewUrl);
+    }
+
+    if (!file) {
+      setSelectedFile(null);
+      setPreviewUrl(null);
+      return;
+    }
+
+    const nextPreview = URL.createObjectURL(file);
+    setSelectedFile(file);
+    setPreviewUrl(nextPreview);
+
+    const gps = await extractExifGps(file);
+    if (gps) {
+      setValue("latitude", gps.latitude, { shouldValidate: true });
+      setValue("longitude", gps.longitude, { shouldValidate: true });
+      setExifExtracted(true);
+      setGpsError(null);
+    }
+  }
+
+  function handleInputChange(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0] ?? null;
+    void handleFileSelection(file);
+  }
+
+  function handleDrop(event: DragEvent<HTMLDivElement>) {
+    event.preventDefault();
+    setIsDragging(false);
+    const file = event.dataTransfer.files?.[0] ?? null;
+    if (file) {
+      void handleFileSelection(file);
+    }
+  }
+
+  function handleClearFile() {
+    if (fileInputRef.current) {
+      fileInputRef.current.value = "";
+    }
+    void handleFileSelection(null);
+  }
+
+  function handleMapChange(lat: number, lng: number) {
+    setValue("latitude", lat, { shouldValidate: true });
+    setValue("longitude", lng, { shouldValidate: true });
+    setExifExtracted(false);
+    setGpsError(null);
+  }
+
+  function handleUseCurrentGps() {
+    setGpsError(null);
+
+    if (typeof navigator === "undefined" || !("geolocation" in navigator)) {
+      setGpsError("Geolocation is not supported by your browser.");
+      return;
+    }
+
+    setGpsLoading(true);
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        const nextLat = Number(position.coords.latitude.toFixed(6));
+        const nextLng = Number(position.coords.longitude.toFixed(6));
+        setValue("latitude", nextLat, { shouldValidate: true });
+        setValue("longitude", nextLng, { shouldValidate: true });
+        setExifExtracted(false);
+        setGpsLoading(false);
+      },
+      (geoError) => {
+        setGpsLoading(false);
+        switch (geoError.code) {
+          case geoError.PERMISSION_DENIED:
+            setGpsError(
+              "Location permission denied. Please allow GPS access or pin the location on the map.",
+            );
+            break;
+          case geoError.POSITION_UNAVAILABLE:
+            setGpsError(
+              "Current GPS position is unavailable. Please pin the location manually on the map.",
+            );
+            break;
+          case geoError.TIMEOUT:
+            setGpsError(
+              "Location request timed out. Please try again or pin the location on the map.",
+            );
+            break;
+          default:
+            setGpsError("Unable to retrieve your current location.");
+        }
+      },
+      {
+        enableHighAccuracy: true,
+        timeout: 10000,
+        maximumAge: 0,
+      },
+    );
+  }
+
+  async function onSubmit(values: ImageReportFormValues) {
+    if (!selectedFile) {
+      setSubmitError("Please select a road damage photo before submitting.");
+      return;
+    }
+
+    setSubmitError(null);
+    setSubmitResult(null);
+
+    const formData = new FormData();
+    formData.append("file", selectedFile);
+    formData.append("latitude", String(values.latitude));
+    formData.append("longitude", String(values.longitude));
+    formData.append("road_tier", values.road_tier);
+    formData.append("source_type", "CITIZEN");
+
+    const trimmedRoadName = values.road_name.trim();
+    if (trimmedRoadName) {
+      formData.append("road_name", trimmedRoadName);
+    }
+
+    const trimmedReporterName = values.reporter_name.trim();
+    if (trimmedReporterName) {
+      formData.append("reporter_name", trimmedReporterName);
+    }
+
+    try {
+      const result = await submitImageReport(formData);
+      if (result.ticket?.ticket_code) {
+        void cacheTicketMedia(result.ticket.ticket_code, "before", selectedFile);
+        if (session?.email) {
+          saveUserTicket(session.email, result.ticket.ticket_code);
+        }
+      }
+      setSubmitResult(result);
+      onSuccess?.(result, previewUrl);
+    } catch (err) {
+      if (err instanceof ApiError) {
+        setSubmitError(err.detail);
+      } else if (err instanceof Error) {
+        setSubmitError(err.message);
+      } else {
+        setSubmitError("An unexpected error occurred while submitting report.");
+      }
+    }
+  }
+
+  function handleResetForm() {
+    setSubmitResult(null);
+    setSubmitError(null);
+    setGpsError(null);
+    setExifExtracted(false);
+    handleClearFile();
+    reset({
+      road_name: "",
+      road_tier: "main_road",
+      reporter_name: "",
+      latitude: DEFAULT_COORDS.latitude,
+      longitude: DEFAULT_COORDS.longitude,
+    });
+  }
+
+  if (submitResult) {
+    return (
+      <DetectionResultCard
+        result={submitResult}
+        localPreviewUrl={previewUrl}
+        onReset={handleResetForm}
+        onTrackTicket={(ticketCode) => {
+          onTrackTicket?.(ticketCode);
+        }}
+      />
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
+        <div className="grid gap-6 lg:grid-cols-2">
+          {/* Left Column: Photo Upload + Report Metadata */}
+          <div className="space-y-6">
+            {/* Image Upload Card */}
+            <Card className="border-slate-200 bg-white shadow-xs">
+              <CardHeader className="pb-3">
+                <CardTitle className="flex items-center gap-2 text-base text-slate-900">
+                  <Camera className="size-4 text-slate-700" />
+                  <span>Road Damage Photo</span>
+                </CardTitle>
+                <CardDescription>
+                  Upload a clear photo of the pothole, crack, or surface defect.
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                <input
+                  ref={fileInputRef}
+                  id="damage-image-input"
+                  type="file"
+                  accept="image/*"
+                  onChange={handleInputChange}
+                  className="sr-only"
+                />
+
+                {!selectedFile || !previewUrl ? (
+                  <div
+                    role="button"
+                    tabIndex={0}
+                    onClick={() => fileInputRef.current?.click()}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" || e.key === " ") {
+                        e.preventDefault();
+                        fileInputRef.current?.click();
+                      }
+                    }}
+                    onDragOver={(e) => {
+                      e.preventDefault();
+                      setIsDragging(true);
+                    }}
+                    onDragLeave={() => setIsDragging(false)}
+                    onDrop={handleDrop}
+                    className={cn(
+                      "group flex cursor-pointer flex-col items-center justify-center gap-2.5 rounded-xl border-2 border-dashed px-4 py-10 text-center transition-[border-color,background-color,box-shadow,transform] duration-200 ease-out focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-teal/50 focus-visible:ring-offset-2 motion-reduce:hover:scale-100 motion-reduce:scale-100",
+                      isDragging
+                        ? "scale-[1.02] border-teal bg-teal-soft shadow-teal-glow"
+                        : "border-slate-300 bg-slate-50/70 hover:scale-[1.015] hover:border-teal hover:bg-teal-soft/70 hover:shadow-teal-glow",
+                    )}
+                  >
+                    <div className="flex size-11 items-center justify-center rounded-full bg-white text-slate-700 shadow-xs ring-1 ring-slate-200 transition-[transform,background-color,color,box-shadow] duration-200 ease-out group-hover:-translate-y-0.5 group-hover:scale-110 group-hover:bg-teal group-hover:text-white group-hover:ring-teal motion-reduce:group-hover:translate-y-0 motion-reduce:group-hover:scale-100">
+                      <Upload className="size-5" />
+                    </div>
+                    <div className="space-y-1">
+                      <p className="text-sm font-medium text-slate-900">
+                        Click to browse or drag &amp; drop
+                      </p>
+                      <p className="text-xs text-slate-500">
+                        Any road photo image (JPEG, PNG, WebP)
+                      </p>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="space-y-2.5">
+                    <div className="relative overflow-hidden rounded-xl border border-slate-200 bg-slate-100">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={previewUrl}
+                        alt="Selected road damage preview"
+                        className="aspect-video w-full object-cover"
+                      />
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        size="icon-sm"
+                        onClick={handleClearFile}
+                        aria-label="Remove selected image"
+                        className="absolute top-2 right-2 bg-white/90 text-slate-800 shadow-xs hover:bg-white"
+                      >
+                        <X className="size-4" />
+                      </Button>
+                    </div>
+
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
+                      <span className="truncate font-medium text-slate-800">
+                        {selectedFile.name}
+                      </span>
+                      <div className="flex items-center gap-2">
+                        {exifExtracted && (
+                          <Badge
+                            variant="outline"
+                            className="border-emerald-200 bg-emerald-50 text-[11px] text-emerald-800"
+                          >
+                            GPS extracted from photo
+                          </Badge>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => fileInputRef.current?.click()}
+                          className="link-underline cursor-pointer rounded-sm font-medium text-teal transition-colors hover:text-teal-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal/50"
+                        >
+                          Change
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+
+            {/* Road & Reporter Details Card */}
+            <Card className="border-slate-200 bg-white shadow-xs">
+              <CardHeader className="pb-3">
+                <CardTitle className="text-base text-slate-900">
+                  Report Details
+                </CardTitle>
+                <CardDescription>
+                  Select the road tier and optionally provide the street name
+                  and your name.
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="space-y-1.5">
+                  <Label htmlFor="road-tier">Road Tier</Label>
+                  <Select
+                    value={roadTier}
+                    onValueChange={(value) => {
+                      if (
+                        value === "highway" ||
+                        value === "main_road" ||
+                        value === "residential"
+                      ) {
+                        setValue("road_tier", value, { shouldValidate: true });
+                      }
+                    }}
+                  >
+                    <SelectTrigger
+                      id="road-tier"
+                      className="h-10 w-full bg-white"
+                    >
+                      <SelectValue>{ROAD_TIER_LABELS[roadTier]}</SelectValue>
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="highway">Highway</SelectItem>
+                      <SelectItem value="main_road">Main Road</SelectItem>
+                      <SelectItem value="residential">Residential</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label htmlFor="road-name">
+                    Road / Location Name{" "}
+                    <span className="font-normal text-slate-400">
+                      (optional)
+                    </span>
+                  </Label>
+                  <Input
+                    id="road-name"
+                    type="text"
+                    placeholder="e.g. Murree Road near Faizabad"
+                    className="h-10 bg-white"
+                    {...register("road_name")}
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label htmlFor="reporter-name">
+                    Your Name{" "}
+                    <span className="font-normal text-slate-400">
+                      (optional)
+                    </span>
+                  </Label>
+                  <Input
+                    id="reporter-name"
+                    type="text"
+                    placeholder="e.g. Ayesha Khan"
+                    className="h-10 bg-white"
+                    {...register("reporter_name")}
+                  />
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+
+          {/* Right Column: Interactive Map + GPS Controls */}
+          <div>
+            <Card className="h-full border-slate-200 bg-white shadow-xs">
+              <CardHeader className="pb-3">
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                  <div>
+                    <CardTitle className="flex items-center gap-2 text-base text-slate-900">
+                      <MapPin className="size-4 text-slate-700" />
+                      <span>Pin Damage Location</span>
+                    </CardTitle>
+                    <CardDescription>
+                      Click anywhere on the map, use GPS, or enter coordinates
+                      manually.
+                    </CardDescription>
+                  </div>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={handleUseCurrentGps}
+                    disabled={gpsLoading}
+                    className="h-9 shrink-0 gap-1.5 bg-white"
+                  >
+                    {gpsLoading ? (
+                      <Loader2 className="size-3.5 animate-spin" />
+                    ) : (
+                      <Crosshair className="size-3.5" />
+                    )}
+                    <span>Use My Current GPS</span>
+                  </Button>
+                </div>
+              </CardHeader>
+
+              <CardContent className="space-y-4">
+                {gpsError && (
+                  <Alert
+                    variant="destructive"
+                    className="border-red-200 bg-red-50 text-red-900"
+                  >
+                    <AlertCircle className="size-4" />
+                    <AlertTitle>Location Notice</AlertTitle>
+                    <AlertDescription className="text-red-800">
+                      {gpsError}
+                    </AlertDescription>
+                  </Alert>
+                )}
+
+                <LocationPickerMap
+                  latitude={Number(latitude)}
+                  longitude={Number(longitude)}
+                  onChange={handleMapChange}
+                />
+
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <div className="space-y-1.5">
+                    <Label htmlFor="latitude">Latitude (-90 to 90)</Label>
+                    <Input
+                      id="latitude"
+                      type="number"
+                      step="any"
+                      className="h-10 bg-white font-mono text-sm"
+                      {...register("latitude", {
+                        valueAsNumber: true,
+                        required: "Latitude is required",
+                        min: {
+                          value: -90,
+                          message: "Latitude must be between -90 and 90",
+                        },
+                        max: {
+                          value: 90,
+                          message: "Latitude must be between -90 and 90",
+                        },
+                        onChange: () => setExifExtracted(false),
+                      })}
+                    />
+                    {errors.latitude && (
+                      <p className="text-xs text-red-600">
+                        {errors.latitude.message}
+                      </p>
+                    )}
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <Label htmlFor="longitude">Longitude (-180 to 180)</Label>
+                    <Input
+                      id="longitude"
+                      type="number"
+                      step="any"
+                      className="h-10 bg-white font-mono text-sm"
+                      {...register("longitude", {
+                        valueAsNumber: true,
+                        required: "Longitude is required",
+                        min: {
+                          value: -180,
+                          message: "Longitude must be between -180 and 180",
+                        },
+                        max: {
+                          value: 180,
+                          message: "Longitude must be between -180 and 180",
+                        },
+                        onChange: () => setExifExtracted(false),
+                      })}
+                    />
+                    {errors.longitude && (
+                      <p className="text-xs text-red-600">
+                        {errors.longitude.message}
+                      </p>
+                    )}
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+        </div>
+
+        {/* Submission Error Banner */}
+        {submitError && (
+          <Alert
+            variant="destructive"
+            className="border-red-200 bg-red-50 text-red-900"
+          >
+            <AlertCircle className="size-4" />
+            <AlertTitle>Report submission failed</AlertTitle>
+            <AlertDescription className="text-red-800">
+              {submitError}
+            </AlertDescription>
+          </Alert>
+        )}
+
+        {/* Submit Action Row */}
+        <div className="flex flex-col items-stretch justify-between gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-xs sm:flex-row sm:items-center">
+          <div className="flex items-center gap-2 text-xs text-slate-600">
+            <Info className="size-4 shrink-0 text-slate-400" />
+            <span>
+              {selectedFile
+                ? `Ready to analyze "${selectedFile.name}" at ${Number.isFinite(latitude) ? latitude : "—"}, ${Number.isFinite(longitude) ? longitude : "—"}`
+                : "Select a road photo above to enable submission."}
+            </span>
+          </div>
+
+          <Button
+            type="submit"
+            size="lg"
+            disabled={!selectedFile || isSubmitting}
+            className="h-10 px-6"
+          >
+            {isSubmitting ? (
+              <>
+                <Loader2 className="size-4 animate-spin" />
+                <span>Uploading &amp; Running YOLO26n Detection...</span>
+              </>
+            ) : (
+              <span>Submit &amp; Analyze Damage</span>
+            )}
+          </Button>
+        </div>
+      </form>
+    </div>
+  );
+}

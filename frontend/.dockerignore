@@ -1,0 +1,14 @@
+.env
+.env.*
+!.env.example
+node_modules
+.next
+out
+.git
+.gitignore
+tests
+playwright-report
+test-results
+playwright.config.ts
+README.md
+AGENTS.md

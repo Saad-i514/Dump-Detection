@@ -1,0 +1,1360 @@
+"use client";
+
+import {
+  useEffect,
+  useRef,
+  useState,
+  type ChangeEvent,
+  type FormEvent,
+} from "react";
+import {
+  AlertCircle,
+  AlertTriangle,
+  CalendarClock,
+  Camera,
+  CheckCircle2,
+  ChevronDown,
+  ChevronUp,
+  Eye,
+  ImageOff,
+  Loader2,
+  MapPin,
+  Radar,
+  Save,
+  ShieldAlert,
+  ShieldCheck,
+  Trash2,
+  Upload,
+  User,
+  Users,
+  X,
+  Zap,
+} from "lucide-react";
+import { AnnotatedImageViewer } from "@/components/shared/AnnotatedImageViewer";
+import {
+  PriorityBadge,
+  SeverityBadge,
+  StatusBadge,
+} from "@/components/shared/StatusBadges";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+} from "@/components/ui/sheet";
+import {
+  ApiError,
+  deleteTicket,
+  getNearbyBundle,
+  getTicket,
+  resolveMediaUrl,
+  resolveTicketWithProof,
+  updateTicket,
+  updateTicketPriority,
+  updateTicketStatus,
+} from "@/lib/api";
+import {
+  cacheTicketMedia,
+  getCachedTicketMedia,
+} from "@/lib/media-cache";
+import type {
+  DamageTicketResponse,
+  NearbyBundleResponse,
+  ProofOfRepairVerificationResponse,
+  RepairPriority,
+  TicketStatus,
+  TicketUpdate,
+} from "@/types/api";
+
+export interface TicketDetailDrawerProps {
+  ticket: DamageTicketResponse | null;
+  onClose: () => void;
+  onTicketUpdated: (updated: DamageTicketResponse) => void;
+  onTicketDeleted: (deletedId: number) => void;
+  onSelectTicket?: (ticket: DamageTicketResponse) => void;
+}
+
+const STATUS_LABELS: Record<TicketStatus, string> = {
+  PENDING: "Pending",
+  IN_PROGRESS: "In Progress",
+  NEEDS_REVIEW: "Needs Review",
+  RESOLVED: "Resolved",
+};
+
+const PRIORITY_LABELS: Record<RepairPriority, string> = {
+  LOW: "LOW",
+  MEDIUM: "MEDIUM",
+  HIGH: "HIGH",
+  CRITICAL: "CRITICAL",
+};
+
+const RADIUS_OPTIONS = [
+  { value: "500", label: "500m" },
+  { value: "1000", label: "1000m" },
+  { value: "2500", label: "2500m" },
+  { value: "5000", label: "5000m" },
+] as const;
+
+function normalizeStatus(value: string): TicketStatus {
+  const upper = value.toUpperCase();
+  if (
+    upper === "PENDING" ||
+    upper === "IN_PROGRESS" ||
+    upper === "NEEDS_REVIEW" ||
+    upper === "RESOLVED"
+  ) {
+    return upper;
+  }
+  return "PENDING";
+}
+
+function normalizePriority(value: string): RepairPriority {
+  const upper = value.toUpperCase();
+  if (
+    upper === "LOW" ||
+    upper === "MEDIUM" ||
+    upper === "HIGH" ||
+    upper === "CRITICAL"
+  ) {
+    return upper;
+  }
+  return "MEDIUM";
+}
+
+function formatTimestamp(iso: string): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) {
+    return iso;
+  }
+  return date.toLocaleString(undefined, {
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
+
+function getErrorMessage(err: unknown, fallback: string): string {
+  if (err instanceof ApiError) return err.detail;
+  if (err instanceof Error) return err.message;
+  return fallback;
+}
+
+function AfterRepairImagePreview({
+  url,
+  fallbackUrl,
+  alt,
+}: {
+  url: string | null;
+  fallbackUrl?: string | null;
+  alt: string;
+}) {
+  const [failedPrimaryUrl, setFailedPrimaryUrl] = useState<string | null>(null);
+  const [failedFallbackUrl, setFailedFallbackUrl] = useState<string | null>(
+    null,
+  );
+
+  const primaryFailed = !url || failedPrimaryUrl === url;
+  const canUseFallback =
+    primaryFailed &&
+    Boolean(fallbackUrl) &&
+    failedFallbackUrl !== fallbackUrl;
+  const activeSrc = !primaryFailed
+    ? url
+    : canUseFallback
+      ? fallbackUrl!
+      : null;
+
+  return (
+    <div className="overflow-hidden rounded-xl border border-slate-200 bg-slate-50">
+      <div className="border-b border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700">
+        After-Repair Image
+      </div>
+      <div className="relative flex aspect-video w-full items-center justify-center bg-slate-100">
+        {activeSrc ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={activeSrc}
+            alt={alt}
+            onError={() => {
+              if (!primaryFailed && url) {
+                setFailedPrimaryUrl(url);
+              } else if (fallbackUrl) {
+                setFailedFallbackUrl(fallbackUrl);
+              }
+            }}
+            className="h-full w-full object-cover"
+          />
+        ) : (
+          <div className="flex flex-col items-center gap-1.5 px-4 text-center text-slate-500">
+            <ImageOff className="size-5 text-slate-400" />
+            <span className="text-xs font-medium">
+              After-repair image unavailable
+            </span>
+            <span className="text-[11px] text-slate-400">
+              Media file could not be loaded from storage.
+            </span>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+export function TicketDetailDrawer({
+  ticket,
+  onClose,
+  onTicketUpdated,
+  onTicketDeleted,
+  onSelectTicket,
+}: TicketDetailDrawerProps) {
+  const proofInputRef = useRef<HTMLInputElement | null>(null);
+
+  const [detailTicket, setDetailTicket] =
+    useState<DamageTicketResponse | null>(null);
+  const [loadingDetail, setLoadingDetail] = useState(false);
+
+  // Operational update form state
+  const [status, setStatus] = useState<TicketStatus>("PENDING");
+  const [priority, setPriority] = useState<RepairPriority>("MEDIUM");
+  const [assignedTo, setAssignedTo] = useState("");
+  const [estimatedCost, setEstimatedCost] = useState("");
+  const [repairNotes, setRepairNotes] = useState("");
+
+  // Save / Priority override / Delete state
+  const [saving, setSaving] = useState(false);
+  const [applyingPriority, setApplyingPriority] = useState(false);
+  const [saveSuccess, setSaveSuccess] = useState<string | null>(null);
+  const [saveError, setSaveError] = useState<string | null>(null);
+
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+
+  // Section A: AI Proof-of-Repair Verification state
+  const [proofExpanded, setProofExpanded] = useState(true);
+  const [afterFile, setAfterFile] = useState<File | null>(null);
+  const [localAfterPreviewUrl, setLocalAfterPreviewUrl] = useState<
+    string | null
+  >(null);
+  const [verifyingProof, setVerifyingProof] = useState(false);
+  const [proofError, setProofError] = useState<string | null>(null);
+  const [proofResult, setProofResult] =
+    useState<ProofOfRepairVerificationResponse | null>(null);
+
+  // Section B: Corridor Work-Order Bundling state
+  const [bundleExpanded, setBundleExpanded] = useState(true);
+  const [bundleRadius, setBundleRadius] = useState<string>("1000");
+  const [scanningBundle, setScanningBundle] = useState(false);
+  const [bundleError, setBundleError] = useState<string | null>(null);
+  const [bundleResult, setBundleResult] =
+    useState<NearbyBundleResponse | null>(null);
+
+  const activeTicket =
+    detailTicket && ticket && detailTicket.id === ticket.id
+      ? detailTicket
+      : ticket;
+
+  // Revoke local preview URL on cleanup/change
+  useEffect(() => {
+    return () => {
+      if (localAfterPreviewUrl) {
+        URL.revokeObjectURL(localAfterPreviewUrl);
+      }
+    };
+  }, [localAfterPreviewUrl]);
+
+  const ticketId = ticket?.id ?? null;
+
+  // Fetch full ticket details on open or when switching to a different ticket ID
+  useEffect(() => {
+    let cancelled = false;
+
+    queueMicrotask(() => {
+      if (cancelled) return;
+
+      if (ticketId === null) {
+        setDetailTicket(null);
+        setSaveSuccess(null);
+        setSaveError(null);
+        setDeleteError(null);
+        setDeleteDialogOpen(false);
+        setAfterFile(null);
+        setLocalAfterPreviewUrl(null);
+        setProofError(null);
+        setProofResult(null);
+        setBundleError(null);
+        setBundleResult(null);
+        return;
+      }
+
+      setLoadingDetail(true);
+      setSaveSuccess(null);
+      setSaveError(null);
+      setDeleteError(null);
+      setAfterFile(null);
+      setLocalAfterPreviewUrl(null);
+      setProofError(null);
+      setProofResult(null);
+      setBundleError(null);
+      setBundleResult(null);
+      if (proofInputRef.current) {
+        proofInputRef.current.value = "";
+      }
+
+      void (async () => {
+        try {
+          const full = await getTicket(ticketId);
+          if (!cancelled) {
+            setDetailTicket(full);
+          }
+        } catch {
+          // Keep the passed summary ticket visible if background refresh fails
+        } finally {
+          if (!cancelled) {
+            setLoadingDetail(false);
+          }
+        }
+      })();
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [ticketId]);
+
+  // Sync operational form fields whenever activeTicket changes
+  useEffect(() => {
+    if (!activeTicket) return;
+    let cancelled = false;
+    queueMicrotask(() => {
+      if (cancelled) return;
+      setStatus(normalizeStatus(activeTicket.status));
+      setPriority(normalizePriority(activeTicket.priority));
+      setAssignedTo(activeTicket.assigned_to ?? "");
+      setEstimatedCost(
+        activeTicket.estimated_cost !== null &&
+          activeTicket.estimated_cost !== undefined
+          ? String(activeTicket.estimated_cost)
+          : "",
+      );
+      setRepairNotes(activeTicket.repair_notes ?? "");
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [activeTicket]);
+
+  async function handleSaveUpdates(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!activeTicket) return;
+
+    setSaving(true);
+    setSaveSuccess(null);
+    setSaveError(null);
+
+    const trimmedCost = estimatedCost.trim();
+    let parsedCost: number | null = null;
+    if (trimmedCost.length > 0) {
+      const num = Number(trimmedCost);
+      if (Number.isNaN(num) || num < 0) {
+        setSaving(false);
+        setSaveError("Estimated cost must be a valid non-negative number.");
+        return;
+      }
+      parsedCost = num;
+    }
+
+    const initialStatus = normalizeStatus(activeTicket.status);
+    const statusChanged = status !== initialStatus;
+
+    const payload: TicketUpdate = {
+      priority,
+      assigned_to: assignedTo.trim() || null,
+      estimated_cost: parsedCost,
+      repair_notes: repairNotes.trim() || null,
+    };
+
+    try {
+      let updated = await updateTicket(activeTicket.id, payload);
+      if (statusChanged) {
+        updated = await updateTicketStatus(activeTicket.id, status);
+      }
+      setDetailTicket(updated);
+      setSaveSuccess("Ticket updated successfully");
+      onTicketUpdated(updated);
+    } catch (err) {
+      setSaveError(getErrorMessage(err, "Failed to save operational updates."));
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function handlePriorityOverride() {
+    if (!activeTicket) return;
+
+    setApplyingPriority(true);
+    setSaveSuccess(null);
+    setSaveError(null);
+
+    try {
+      const updated = await updateTicketPriority(activeTicket.id, {
+        priority,
+        repair_notes: repairNotes.trim() || null,
+      });
+      setDetailTicket(updated);
+      setSaveSuccess("Priority override applied successfully");
+      onTicketUpdated(updated);
+    } catch (err) {
+      setSaveError(getErrorMessage(err, "Failed to apply priority override."));
+    } finally {
+      setApplyingPriority(false);
+    }
+  }
+
+  function handleProofFileChange(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0] ?? null;
+    setProofError(null);
+    setProofResult(null);
+
+    if (localAfterPreviewUrl) {
+      URL.revokeObjectURL(localAfterPreviewUrl);
+    }
+
+    if (!file) {
+      setAfterFile(null);
+      setLocalAfterPreviewUrl(null);
+      return;
+    }
+
+    setAfterFile(file);
+    setLocalAfterPreviewUrl(URL.createObjectURL(file));
+  }
+
+  function handleClearProofFile() {
+    if (proofInputRef.current) {
+      proofInputRef.current.value = "";
+    }
+    if (localAfterPreviewUrl) {
+      URL.revokeObjectURL(localAfterPreviewUrl);
+    }
+    setAfterFile(null);
+    setLocalAfterPreviewUrl(null);
+    setProofError(null);
+  }
+
+  async function handleVerifyRepair() {
+    if (!activeTicket || !afterFile) return;
+
+    setVerifyingProof(true);
+    setProofError(null);
+    setProofResult(null);
+
+    try {
+      const result = await resolveTicketWithProof(activeTicket.id, afterFile);
+      await cacheTicketMedia(activeTicket.ticket_code, "after", afterFile);
+      setProofResult(result);
+
+      // Re-fetch full ticket and notify parent dashboard so KPIs/map/table stay in sync
+      const refreshed = await getTicket(activeTicket.id);
+      setDetailTicket(refreshed);
+      onTicketUpdated(refreshed);
+    } catch (err) {
+      setProofError(
+        getErrorMessage(err, "Failed to verify repair proof image."),
+      );
+    } finally {
+      setVerifyingProof(false);
+    }
+  }
+
+  async function handleScanCorridor() {
+    if (!activeTicket) return;
+
+    setScanningBundle(true);
+    setBundleError(null);
+
+    try {
+      const radiusMeters = Number(bundleRadius) || 1000;
+      const result = await getNearbyBundle(activeTicket.id, radiusMeters);
+      setBundleResult(result);
+    } catch (err) {
+      setBundleError(
+        getErrorMessage(err, "Failed to scan corridor for nearby tickets."),
+      );
+    } finally {
+      setScanningBundle(false);
+    }
+  }
+
+  async function handleConfirmDelete() {
+    if (!activeTicket) return;
+
+    setDeleting(true);
+    setDeleteError(null);
+
+    try {
+      const deletedId = activeTicket.id;
+      await deleteTicket(deletedId);
+      setDeleteDialogOpen(false);
+      onClose();
+      onTicketDeleted(deletedId);
+    } catch (err) {
+      setDeleteError(getErrorMessage(err, "Failed to delete ticket."));
+    } finally {
+      setDeleting(false);
+    }
+  }
+
+  const beforeUrl = activeTicket
+    ? resolveMediaUrl(activeTicket.before_image_url) || ""
+    : "";
+  const afterUrl = activeTicket?.after_image_url
+    ? resolveMediaUrl(activeTicket.after_image_url)
+    : null;
+  const cachedBeforeUrl = activeTicket
+    ? getCachedTicketMedia(activeTicket.ticket_code, "before")
+    : null;
+  const cachedAfterUrl = activeTicket
+    ? getCachedTicketMedia(activeTicket.ticket_code, "after")
+    : null;
+
+  return (
+    <>
+      <Sheet
+        open={Boolean(ticket)}
+        onOpenChange={(open) => {
+          if (!open) onClose();
+        }}
+      >
+        <SheetContent
+          side="right"
+          className="w-full gap-0 overflow-y-auto bg-slate-50 p-0 sm:max-w-xl md:max-w-2xl"
+        >
+          {activeTicket && (
+            <div className="flex flex-col">
+              {/* 1. Drawer Header */}
+              <SheetHeader className="sticky top-0 z-10 border-b border-slate-200 bg-white px-5 py-4 pr-12">
+                <div className="flex flex-wrap items-center gap-2">
+                  <SheetTitle className="font-mono text-lg font-bold text-slate-900">
+                    {activeTicket.ticket_code}
+                  </SheetTitle>
+                  <span className="rounded-md bg-slate-100 px-2 py-0.5 font-mono text-xs text-slate-600">
+                    #{activeTicket.id}
+                  </span>
+                  <span className="rounded-md bg-slate-900 px-2 py-0.5 font-mono text-xs font-semibold text-white">
+                    Score {activeTicket.priority_score.toFixed(1)}
+                  </span>
+                </div>
+
+                <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                  <StatusBadge status={activeTicket.status} />
+                  <SeverityBadge severity={activeTicket.severity_level} />
+                  <PriorityBadge priority={activeTicket.priority} />
+                </div>
+
+                <SheetDescription className="mt-2 flex items-start gap-1.5 text-xs text-slate-600">
+                  <MapPin className="mt-0.5 size-3.5 shrink-0 text-slate-400" />
+                  <span>
+                    {activeTicket.road_name ? (
+                      <>
+                        <span className="font-medium text-slate-800">
+                          {activeTicket.road_name}
+                        </span>{" "}
+                        <span className="font-mono text-[11px] text-slate-500">
+                          ({activeTicket.latitude.toFixed(5)},{" "}
+                          {activeTicket.longitude.toFixed(5)})
+                        </span>
+                      </>
+                    ) : (
+                      <span className="font-mono">
+                        {activeTicket.latitude.toFixed(6)},{" "}
+                        {activeTicket.longitude.toFixed(6)}
+                      </span>
+                    )}
+                  </span>
+                </SheetDescription>
+              </SheetHeader>
+
+              <div className="space-y-6 p-5">
+                {/* 2. AI Detection Visuals & Before/After Media */}
+                <section className="space-y-3 rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
+                  <div className="flex items-center justify-between gap-2">
+                    <h3 className="text-xs font-semibold tracking-wider text-slate-500 uppercase">
+                      AI Detection Visuals &amp; Inspection Media
+                    </h3>
+                    <span className="font-mono text-xs text-slate-500">
+                      {activeTicket.primary_class_code} —{" "}
+                      {activeTicket.primary_class_name}
+                    </span>
+                  </div>
+
+                  <AnnotatedImageViewer
+                    imageUrl={beforeUrl}
+                    fallbackUrl={cachedBeforeUrl}
+                    detections={activeTicket.detections_json}
+                    alt={`AI annotated inspection image for ${activeTicket.ticket_code}`}
+                  />
+
+                  {(afterUrl || cachedAfterUrl) && (
+                    <AfterRepairImagePreview
+                      url={afterUrl}
+                      fallbackUrl={cachedAfterUrl}
+                      alt={`After-repair image for ${activeTicket.ticket_code}`}
+                    />
+                  )}
+                </section>
+
+                {/* 3. Linked Community & CCTV Reports */}
+                <section className="space-y-3 rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <Users className="size-4 text-slate-600" />
+                      <h3 className="text-xs font-semibold tracking-wider text-slate-500 uppercase">
+                        Linked Reports
+                      </h3>
+                    </div>
+                    <Badge
+                      variant="outline"
+                      className="border-slate-200 bg-slate-100 font-mono text-[11px] text-slate-700"
+                    >
+                      {activeTicket.report_count}{" "}
+                      {activeTicket.report_count === 1 ? "report" : "reports"}
+                    </Badge>
+                  </div>
+
+                  {loadingDetail && !activeTicket.reports ? (
+                    <div className="flex items-center gap-2 py-3 text-xs text-slate-500">
+                      <Loader2 className="size-3.5 animate-spin" />
+                      <span>Loading linked reports...</span>
+                    </div>
+                  ) : activeTicket.reports &&
+                    activeTicket.reports.length > 0 ? (
+                    <ul className="divide-y divide-slate-100 rounded-lg border border-slate-200">
+                      {activeTicket.reports.map((report) => {
+                        const isCctv =
+                          report.source_type.toUpperCase() === "CCTV";
+                        return (
+                          <li
+                            key={report.id}
+                            className="flex flex-col gap-1.5 px-3.5 py-2.5 sm:flex-row sm:items-center sm:justify-between"
+                          >
+                            <div className="flex items-center gap-2">
+                              <Badge
+                                variant="outline"
+                                className={
+                                  isCctv
+                                    ? "gap-1 border-indigo-200 bg-indigo-50 text-[10px] text-indigo-800"
+                                    : "gap-1 border-blue-200 bg-blue-50 text-[10px] text-blue-800"
+                                }
+                              >
+                                {isCctv ? (
+                                  <Camera className="size-3" />
+                                ) : (
+                                  <User className="size-3" />
+                                )}
+                                <span>{report.source_type}</span>
+                              </Badge>
+                              <span className="text-xs font-medium text-slate-900">
+                                {report.reporter_name || "Anonymous"}
+                              </span>
+                            </div>
+                            <span className="flex items-center gap-1 text-[11px] text-slate-500">
+                              <CalendarClock className="size-3" />
+                              {formatTimestamp(report.created_at)}
+                            </span>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  ) : (
+                    <p className="text-xs text-slate-500">
+                      No individual report records returned for this ticket.
+                    </p>
+                  )}
+                </section>
+
+                {/* 4. Operational Update Form */}
+                <section className="space-y-4 rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
+                  <div>
+                    <h3 className="text-xs font-semibold tracking-wider text-slate-500 uppercase">
+                      Operational Updates
+                    </h3>
+                    <p className="mt-0.5 text-xs text-slate-500">
+                      Update repair workflow status, override priority, assign
+                      crews, and log cost estimates.
+                    </p>
+                  </div>
+
+                  {saveSuccess && (
+                    <Alert className="border-emerald-200 bg-emerald-50 text-emerald-950">
+                      <CheckCircle2 className="size-4 text-emerald-700" />
+                      <AlertTitle>Saved</AlertTitle>
+                      <AlertDescription className="text-emerald-900">
+                        {saveSuccess}
+                      </AlertDescription>
+                    </Alert>
+                  )}
+
+                  {saveError && (
+                    <Alert
+                      variant="destructive"
+                      className="border-red-200 bg-red-50 text-red-900"
+                    >
+                      <AlertCircle className="size-4" />
+                      <AlertTitle>Update failed</AlertTitle>
+                      <AlertDescription className="text-red-800">
+                        {saveError}
+                      </AlertDescription>
+                    </Alert>
+                  )}
+
+                  <form onSubmit={handleSaveUpdates} className="space-y-4">
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      <div className="space-y-1.5">
+                        <Label htmlFor="drawer-status">Status</Label>
+                        <Select
+                          value={status}
+                          onValueChange={(value) => {
+                            if (
+                              value === "PENDING" ||
+                              value === "IN_PROGRESS" ||
+                              value === "NEEDS_REVIEW" ||
+                              value === "RESOLVED"
+                            ) {
+                              setStatus(value);
+                            }
+                          }}
+                        >
+                          <SelectTrigger
+                            id="drawer-status"
+                            className="h-9 w-full bg-white text-sm"
+                          >
+                            <SelectValue>{STATUS_LABELS[status]}</SelectValue>
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="PENDING">Pending</SelectItem>
+                            <SelectItem value="IN_PROGRESS">
+                              In Progress
+                            </SelectItem>
+                            <SelectItem value="NEEDS_REVIEW">
+                              Needs Review
+                            </SelectItem>
+                            <SelectItem value="RESOLVED">Resolved</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </div>
+
+                      <div className="space-y-1.5">
+                        <Label htmlFor="drawer-priority">Priority</Label>
+                        <Select
+                          value={priority}
+                          onValueChange={(value) => {
+                            if (
+                              value === "LOW" ||
+                              value === "MEDIUM" ||
+                              value === "HIGH" ||
+                              value === "CRITICAL"
+                            ) {
+                              setPriority(value);
+                            }
+                          }}
+                        >
+                          <SelectTrigger
+                            id="drawer-priority"
+                            className="h-9 w-full bg-white text-sm"
+                          >
+                            <SelectValue>
+                              {PRIORITY_LABELS[priority]}
+                            </SelectValue>
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="LOW">LOW</SelectItem>
+                            <SelectItem value="MEDIUM">MEDIUM</SelectItem>
+                            <SelectItem value="HIGH">HIGH</SelectItem>
+                            <SelectItem value="CRITICAL">CRITICAL</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </div>
+                    </div>
+
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      <div className="space-y-1.5">
+                        <Label htmlFor="drawer-assigned">Assigned Crew</Label>
+                        <Input
+                          id="drawer-assigned"
+                          type="text"
+                          value={assignedTo}
+                          onChange={(e) => setAssignedTo(e.target.value)}
+                          placeholder="e.g. Zone-2 Pothole Crew"
+                          className="h-9 bg-white text-sm"
+                        />
+                      </div>
+
+                      <div className="space-y-1.5">
+                        <Label htmlFor="drawer-cost">Estimated Cost</Label>
+                        <Input
+                          id="drawer-cost"
+                          type="number"
+                          step="any"
+                          min="0"
+                          value={estimatedCost}
+                          onChange={(e) => setEstimatedCost(e.target.value)}
+                          placeholder="e.g. 25000"
+                          className="h-9 bg-white font-mono text-sm"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <Label htmlFor="drawer-notes">Repair Notes</Label>
+                      <textarea
+                        id="drawer-notes"
+                        rows={3}
+                        value={repairNotes}
+                        onChange={(e) => setRepairNotes(e.target.value)}
+                        placeholder="Add field inspection findings, crew instructions, or repair remarks..."
+                        className="w-full rounded-lg border border-input bg-white px-3 py-2 text-sm text-slate-900 shadow-xs transition-[color,background-color,border-color,box-shadow] duration-200 ease-out outline-none placeholder:text-slate-400 hover:border-teal/75 hover:shadow-teal-glow focus-visible:border-teal focus-visible:ring-3 focus-visible:ring-teal/35 focus-visible:shadow-teal-glow"
+                      />
+                    </div>
+
+                    <div className="flex flex-col gap-2 pt-1 sm:flex-row sm:items-center">
+                      <Button
+                        type="submit"
+                        disabled={saving || applyingPriority}
+                        className="h-9 gap-1.5"
+                      >
+                        {saving ? (
+                          <>
+                            <Loader2 className="size-3.5 animate-spin" />
+                            <span>Saving...</span>
+                          </>
+                        ) : (
+                          <>
+                            <Save className="size-3.5" />
+                            <span>Save Operational Updates</span>
+                          </>
+                        )}
+                      </Button>
+
+                      <Button
+                        type="button"
+                        variant="outline"
+                        disabled={saving || applyingPriority}
+                        onClick={() => void handlePriorityOverride()}
+                        className="h-9 gap-1.5 bg-white"
+                      >
+                        {applyingPriority ? (
+                          <>
+                            <Loader2 className="size-3.5 animate-spin" />
+                            <span>Applying...</span>
+                          </>
+                        ) : (
+                          <>
+                            <Zap className="size-3.5" />
+                            <span>Apply Priority Override</span>
+                          </>
+                        )}
+                      </Button>
+                    </div>
+                  </form>
+                </section>
+
+                {/* Section A — AI Proof-of-Repair Verification */}
+                <section className="space-y-3 rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <ShieldCheck className="size-4 text-emerald-700" />
+                      <h3 className="text-xs font-semibold tracking-wider text-slate-500 uppercase">
+                        AI Proof-of-Repair Verification
+                      </h3>
+                    </div>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon-xs"
+                      onClick={() => setProofExpanded((prev) => !prev)}
+                      aria-label="Toggle proof-of-repair section"
+                      className="text-slate-500 hover:bg-teal-soft hover:text-teal focus-visible:ring-2 focus-visible:ring-teal/50"
+                    >
+                      {proofExpanded ? (
+                        <ChevronUp className="size-4 text-slate-500" />
+                      ) : (
+                        <ChevronDown className="size-4 text-slate-500" />
+                      )}
+                    </Button>
+                  </div>
+
+                  {proofExpanded && (
+                    <div className="space-y-3.5 pt-1">
+                      <p className="text-xs text-slate-600">
+                        Upload an after-repair photo to run automated YOLO
+                        verification before closing the ticket.
+                      </p>
+
+                      <input
+                        ref={proofInputRef}
+                        id="after-repair-photo-input"
+                        type="file"
+                        accept="image/*"
+                        onChange={handleProofFileChange}
+                        className="sr-only"
+                      />
+
+                      {!afterFile || !localAfterPreviewUrl ? (
+                        <div className="space-y-1.5">
+                          <Label htmlFor="after-repair-photo-input">
+                            After-Repair Photo
+                          </Label>
+                          <button
+                            type="button"
+                            onClick={() => proofInputRef.current?.click()}
+                            className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl border-2 border-dashed border-slate-300 bg-slate-50/70 px-4 py-6 text-xs font-medium text-slate-700 transition-[border-color,background-color,box-shadow,transform,color] duration-200 ease-out hover:scale-[1.015] hover:border-teal hover:bg-teal-soft/75 hover:text-navy hover:shadow-teal-glow focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-teal/50 focus-visible:ring-offset-2 motion-reduce:hover:scale-100"
+                          >
+                            <Upload className="size-4 text-slate-500" />
+                            <span>Select After-Repair Photo</span>
+                          </button>
+                        </div>
+                      ) : (
+                        <div className="space-y-2">
+                          <div className="relative overflow-hidden rounded-xl border border-slate-200 bg-slate-100">
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img
+                              src={localAfterPreviewUrl}
+                              alt="Selected after-repair photo preview"
+                              className="aspect-video w-full object-cover"
+                            />
+                            <Button
+                              type="button"
+                              variant="secondary"
+                              size="icon-xs"
+                              onClick={handleClearProofFile}
+                              aria-label="Clear after-repair photo"
+                              className="absolute top-2 right-2 bg-white/90 text-slate-800 shadow-xs hover:bg-white"
+                            >
+                              <X className="size-3.5" />
+                            </Button>
+                          </div>
+                          <div className="flex items-center justify-between text-xs text-slate-600">
+                            <span className="truncate font-medium text-slate-800">
+                              {afterFile.name}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => proofInputRef.current?.click()}
+                              className="link-underline cursor-pointer rounded-sm font-medium text-teal transition-colors hover:text-teal-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal/50"
+                            >
+                              Change
+                            </button>
+                          </div>
+                        </div>
+                      )}
+
+                      {proofError && (
+                        <Alert
+                          variant="destructive"
+                          className="border-red-200 bg-red-50 text-red-900"
+                        >
+                          <AlertCircle className="size-4" />
+                          <AlertTitle>Verification failed</AlertTitle>
+                          <AlertDescription className="text-red-800">
+                            {proofError}
+                          </AlertDescription>
+                        </Alert>
+                      )}
+
+                      <Button
+                        type="button"
+                        disabled={!afterFile || verifyingProof}
+                        onClick={() => void handleVerifyRepair()}
+                        className="h-9 w-full gap-1.5 sm:w-auto"
+                      >
+                        {verifyingProof ? (
+                          <>
+                            <Loader2 className="size-3.5 animate-spin" />
+                            <span>Running AI Repair Verification...</span>
+                          </>
+                        ) : (
+                          <>
+                            <ShieldCheck className="size-3.5" />
+                            <span>Verify Repair &amp; Resolve Ticket</span>
+                          </>
+                        )}
+                      </Button>
+
+                      {/* Proof-of-Repair Result Card */}
+                      {proofResult && (
+                        <div
+                          className={
+                            proofResult.resolved
+                              ? "space-y-3 rounded-xl border border-emerald-200 bg-emerald-50/70 p-3.5"
+                              : "space-y-3 rounded-xl border border-purple-200 bg-amber-50/60 p-3.5"
+                          }
+                        >
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <div className="flex items-center gap-2">
+                              {proofResult.resolved ? (
+                                <CheckCircle2 className="size-4 text-emerald-700" />
+                              ) : (
+                                <AlertTriangle className="size-4 text-amber-700" />
+                              )}
+                              <span className="text-xs font-semibold text-slate-900">
+                                {proofResult.resolved
+                                  ? "Repair Verified & Resolved"
+                                  : "Residual Damage Flagged — Needs Review"}
+                              </span>
+                            </div>
+                            <StatusBadge status={proofResult.status} />
+                          </div>
+
+                          <p className="text-xs text-slate-800">
+                            {proofResult.message}
+                          </p>
+
+                          {!proofResult.resolved && proofResult.warning && (
+                            <p className="rounded-lg border border-amber-200 bg-amber-100/70 px-2.5 py-2 text-xs text-amber-950">
+                              {proofResult.warning}
+                            </p>
+                          )}
+
+                          {!proofResult.resolved &&
+                            proofResult.residual_critical_detections.length >
+                              0 && (
+                              <div className="space-y-2 pt-1">
+                                <p className="text-[11px] font-semibold tracking-wider text-purple-900 uppercase">
+                                  Residual Critical Detections (
+                                  {
+                                    proofResult.residual_critical_detections
+                                      .length
+                                  }
+                                  )
+                                </p>
+                                <AnnotatedImageViewer
+                                  imageUrl={
+                                    localAfterPreviewUrl ||
+                                    resolveMediaUrl(
+                                      proofResult.after_image_url,
+                                    ) ||
+                                    ""
+                                  }
+                                  detections={
+                                    proofResult.residual_critical_detections
+                                  }
+                                  alt={`Residual damage detected on ${proofResult.ticket_code}`}
+                                />
+                              </div>
+                            )}
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </section>
+
+                {/* Section B — Corridor Work-Order Bundling */}
+                <section className="space-y-3 rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <Radar className="size-4 text-slate-700" />
+                      <h3 className="text-xs font-semibold tracking-wider text-slate-500 uppercase">
+                        Corridor Work-Order Bundling
+                      </h3>
+                    </div>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon-xs"
+                      onClick={() => setBundleExpanded((prev) => !prev)}
+                      aria-label="Toggle corridor bundling section"
+                      className="text-slate-500 hover:bg-teal-soft hover:text-teal focus-visible:ring-2 focus-visible:ring-teal/50"
+                    >
+                      {bundleExpanded ? (
+                        <ChevronUp className="size-4 text-slate-500" />
+                      ) : (
+                        <ChevronDown className="size-4 text-slate-500" />
+                      )}
+                    </Button>
+                  </div>
+
+                  {bundleExpanded && (
+                    <div className="space-y-3.5 pt-1">
+                      <p className="text-xs text-slate-600">
+                        Identify nearby pending tickets along the same corridor
+                        to dispatch a single maintenance crew efficiently.
+                      </p>
+
+                      <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                        <div className="w-full sm:w-32">
+                          <Select
+                            value={bundleRadius}
+                            onValueChange={(value) => {
+                              if (typeof value === "string") {
+                                setBundleRadius(value);
+                              }
+                            }}
+                          >
+                            <SelectTrigger
+                              aria-label="Corridor scan radius"
+                              className="h-9 w-full bg-white text-xs"
+                            >
+                              <SelectValue>{bundleRadius}m</SelectValue>
+                            </SelectTrigger>
+                            <SelectContent>
+                              {RADIUS_OPTIONS.map(({ value, label }) => (
+                                <SelectItem key={value} value={value}>
+                                  {label}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        </div>
+
+                        <Button
+                          type="button"
+                          variant="outline"
+                          disabled={scanningBundle}
+                          onClick={() => void handleScanCorridor()}
+                          className="h-9 flex-1 gap-1.5 bg-white text-xs sm:flex-none"
+                        >
+                          {scanningBundle ? (
+                            <>
+                              <Loader2 className="size-3.5 animate-spin" />
+                              <span>Scanning Corridor...</span>
+                            </>
+                          ) : (
+                            <>
+                              <Radar className="size-3.5" />
+                              <span>Scan Corridor for Pending Tickets</span>
+                            </>
+                          )}
+                        </Button>
+                      </div>
+
+                      {bundleError && (
+                        <Alert
+                          variant="destructive"
+                          className="border-red-200 bg-red-50 text-red-900"
+                        >
+                          <AlertCircle className="size-4" />
+                          <AlertTitle>Corridor scan failed</AlertTitle>
+                          <AlertDescription className="text-red-800">
+                            {bundleError}
+                          </AlertDescription>
+                        </Alert>
+                      )}
+
+                      {bundleResult && (
+                        <div className="space-y-2.5">
+                          <div className="flex items-center justify-between text-xs text-slate-600">
+                            <span>
+                              Found{" "}
+                              <span className="font-mono font-semibold text-slate-900">
+                                {bundleResult.bundle_count}
+                              </span>{" "}
+                              nearby pending{" "}
+                              {bundleResult.bundle_count === 1
+                                ? "ticket"
+                                : "tickets"}{" "}
+                              within{" "}
+                              <span className="font-mono font-medium">
+                                {bundleResult.radius_meters}m
+                              </span>
+                            </span>
+                          </div>
+
+                          {bundleResult.bundle_tickets.length === 0 ? (
+                            <p className="rounded-lg border border-dashed border-slate-200 bg-slate-50 px-3 py-4 text-center text-xs text-slate-500">
+                              No other pending tickets found within{" "}
+                              {bundleResult.radius_meters}m. Try expanding the
+                              scan radius.
+                            </p>
+                          ) : (
+                            <ul className="space-y-2">
+                              {bundleResult.bundle_tickets.map((item) => (
+                                <li
+                                  key={item.ticket.id}
+                                  className="flex flex-col gap-2.5 rounded-lg border border-slate-200 bg-slate-50/70 p-3 sm:flex-row sm:items-center sm:justify-between"
+                                >
+                                  <div className="min-w-0 space-y-1">
+                                    <div className="flex flex-wrap items-center gap-1.5">
+                                      <span className="font-mono text-xs font-bold text-slate-900">
+                                        {item.ticket.ticket_code}
+                                      </span>
+                                      <SeverityBadge
+                                        severity={item.ticket.severity_level}
+                                      />
+                                      <Badge
+                                        variant="outline"
+                                        className="border-blue-200 bg-blue-50 font-mono text-[10px] text-blue-800"
+                                      >
+                                        {Math.round(item.distance_meters)}m away
+                                      </Badge>
+                                    </div>
+                                    <p className="text-xs font-medium text-slate-800">
+                                      <span className="font-mono text-[11px] text-slate-600">
+                                        {item.ticket.primary_class_code}
+                                      </span>{" "}
+                                      ({item.ticket.primary_class_name}) · Score{" "}
+                                      <span className="font-mono font-semibold">
+                                        {item.ticket.priority_score.toFixed(1)}
+                                      </span>
+                                    </p>
+                                    <p className="truncate text-[11px] text-slate-500">
+                                      {item.ticket.road_name ||
+                                        `${item.ticket.latitude.toFixed(5)}, ${item.ticket.longitude.toFixed(5)}`}
+                                    </p>
+                                  </div>
+
+                                  <Button
+                                    type="button"
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={() => {
+                                      if (onSelectTicket) {
+                                        onSelectTicket(item.ticket);
+                                      } else {
+                                        setDetailTicket(item.ticket);
+                                      }
+                                    }}
+                                    className="h-8 shrink-0 gap-1 bg-white text-xs"
+                                  >
+                                    <Eye className="size-3.5" />
+                                    <span>Inspect Ticket</span>
+                                  </Button>
+                                </li>
+                              ))}
+                            </ul>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </section>
+
+                {/* 5. Danger Zone — Delete Ticket */}
+                <section className="space-y-3 rounded-xl border border-red-200 bg-red-50/50 p-4">
+                  <div className="flex items-center gap-2 text-red-900">
+                    <ShieldAlert className="size-4 text-red-600" />
+                    <h3 className="text-xs font-semibold tracking-wider uppercase">
+                      Danger Zone
+                    </h3>
+                  </div>
+                  <p className="text-xs text-red-800">
+                    Permanently delete ticket{" "}
+                    <span className="font-mono font-semibold">
+                      {activeTicket.ticket_code}
+                    </span>{" "}
+                    and its linked records from the database. This action cannot
+                    be undone.
+                  </p>
+                  <Button
+                    type="button"
+                    variant="destructive"
+                    size="sm"
+                    onClick={() => {
+                      setDeleteError(null);
+                      setDeleteDialogOpen(true);
+                    }}
+                    className="gap-1.5 border border-red-200 bg-red-600 text-white hover:bg-red-700"
+                  >
+                    <Trash2 className="size-3.5" />
+                    <span>Delete Ticket</span>
+                  </Button>
+                </section>
+              </div>
+            </div>
+          )}
+        </SheetContent>
+      </Sheet>
+
+      {/* Permanent Delete Confirmation Modal */}
+      <Dialog
+        open={deleteDialogOpen}
+        onOpenChange={(open) => {
+          if (!deleting) setDeleteDialogOpen(open);
+        }}
+      >
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="text-slate-900">
+              Delete Ticket{" "}
+              <span className="font-mono">{activeTicket?.ticket_code}</span>?
+            </DialogTitle>
+            <DialogDescription>
+              This action is permanent and will remove ticket{" "}
+              <span className="font-mono font-semibold text-slate-700">
+                #{activeTicket?.id}
+              </span>{" "}
+              from the repair queue, GIS map, and analytics summary.
+            </DialogDescription>
+          </DialogHeader>
+
+          {deleteError && (
+            <Alert
+              variant="destructive"
+              className="border-red-200 bg-red-50 text-red-900"
+            >
+              <AlertCircle className="size-4" />
+              <AlertTitle>Delete failed</AlertTitle>
+              <AlertDescription className="text-red-800">
+                {deleteError}
+              </AlertDescription>
+            </Alert>
+          )}
+
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              disabled={deleting}
+              onClick={() => setDeleteDialogOpen(false)}
+              className="bg-white"
+            >
+              Cancel
+            </Button>
+            <Button
+              type="button"
+              variant="destructive"
+              disabled={deleting}
+              onClick={() => void handleConfirmDelete()}
+              className="gap-1.5 bg-red-600 text-white hover:bg-red-700"
+            >
+              {deleting ? (
+                <>
+                  <Loader2 className="size-3.5 animate-spin" />
+                  <span>Deleting...</span>
+                </>
+              ) : (
+                <>
+                  <Trash2 className="size-3.5" />
+                  <span>Confirm Permanent Delete</span>
+                </>
+              )}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </>
+  );
+}

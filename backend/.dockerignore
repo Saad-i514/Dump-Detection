@@ -1,0 +1,17 @@
+.env
+.env.*
+!.env.example
+.venv
+venv
+__pycache__
+*.py[cod]
+*.db
+*.sqlite3
+.pytest_cache
+.git
+.gitignore
+uploads/*
+!uploads/.gitkeep
+test_*.py
+vercel.json
+README.md
