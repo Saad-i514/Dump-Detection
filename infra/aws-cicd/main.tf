@@ -3,6 +3,9 @@ data "aws_caller_identity" "current" {}
 locals {
   account_id = data.aws_caller_identity.current.account_id
   github_webhook_cidrs = [
+    "9.234.106.48/28",
+    "9.234.98.160/28",
+    "9.234.98.176/28",
     "140.82.112.0/20",
     "192.30.252.0/22",
     "185.199.108.0/22",
