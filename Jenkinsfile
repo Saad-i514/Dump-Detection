@@ -36,7 +36,7 @@ pipeline {
         stage('2. Install Dependencies') {
             steps {
                 sh '''
-                    set -euo pipefail
+                    set -eu
                     python3 -m venv .ci-venv
                     .ci-venv/bin/pip install --upgrade pip --quiet
                     .ci-venv/bin/pip install -r backend/requirements.txt --quiet
@@ -47,7 +47,7 @@ pipeline {
         stage('3. Run Tests') {
             steps {
                 sh '''
-                    set -euo pipefail
+                    set -eu
                     cd backend
                     ../.ci-venv/bin/python test_auth.py
                     ../.ci-venv/bin/python test_video_async.py
@@ -59,7 +59,7 @@ pipeline {
         stage('4. Build Docker Image') {
             steps {
                 sh '''
-                    set -euo pipefail
+                    set -eu
                     docker build -t ${BACKEND_REPO}:${IMAGE_TAG} ./backend
                     docker build --build-arg NEXT_PUBLIC_API_BASE_URL=/ -t ${FRONTEND_REPO}:${IMAGE_TAG} ./frontend
                 '''
@@ -69,7 +69,7 @@ pipeline {
         stage('5. Tag Docker Image') {
             steps {
                 sh '''
-                    set -euo pipefail
+                    set -eu
                     docker tag ${BACKEND_REPO}:${IMAGE_TAG} ${ECR_REGISTRY}/${BACKEND_REPO}:${IMAGE_TAG}
                     docker tag ${BACKEND_REPO}:${IMAGE_TAG} ${ECR_REGISTRY}/${BACKEND_REPO}:latest
                     docker tag ${FRONTEND_REPO}:${IMAGE_TAG} ${ECR_REGISTRY}/${FRONTEND_REPO}:${IMAGE_TAG}
@@ -81,7 +81,7 @@ pipeline {
         stage('6. Authenticate with AWS ECR') {
             steps {
                 sh '''
-                    set -euo pipefail
+                    set -eu
                     aws ecr get-login-password --region ${AWS_REGION} \
                       | docker login --username AWS --password-stdin ${ECR_REGISTRY}
                 '''
@@ -91,7 +91,7 @@ pipeline {
         stage('7. Push Docker Image to ECR') {
             steps {
                 sh '''
-                    set -euo pipefail
+                    set -eu
                     docker push ${ECR_REGISTRY}/${BACKEND_REPO}:${IMAGE_TAG}
                     docker push ${ECR_REGISTRY}/${BACKEND_REPO}:latest
                     docker push ${ECR_REGISTRY}/${FRONTEND_REPO}:${IMAGE_TAG}
@@ -104,7 +104,7 @@ pipeline {
             steps {
                 sshagent(credentials: ['app-ec2-ssh-key']) {
                     sh '''
-                        set -euo pipefail
+                        set -eu
                         SSH_OPTS="-o StrictHostKeyChecking=accept-new -o BatchMode=yes -o ConnectTimeout=15"
                         ssh ${SSH_OPTS} ${APP_EC2_USER}@${APP_EC2_HOST} "mkdir -p /opt/roadwatch/nginx && echo Connected to \$(hostname)"
                         scp ${SSH_OPTS} docker-compose.yml ${APP_EC2_USER}@${APP_EC2_HOST}:/opt/roadwatch/docker-compose.yml
@@ -120,7 +120,7 @@ pipeline {
             steps {
                 sshagent(credentials: ['app-ec2-ssh-key']) {
                     sh '''
-                        set -euo pipefail
+                        set -eu
                         SSH_OPTS="-o StrictHostKeyChecking=accept-new -o BatchMode=yes -o ConnectTimeout=15"
                         ssh ${SSH_OPTS} ${APP_EC2_USER}@${APP_EC2_HOST} \
                           "/opt/roadwatch/deploy-remote.sh ${AWS_REGION} ${ECR_REGISTRY} ${IMAGE_TAG}"
@@ -132,7 +132,7 @@ pipeline {
         stage('10. Health Check') {
             steps {
                 sh '''
-                    set -euo pipefail
+                    set -eu
                     curl -fsS "http://${APP_EC2_HOST}/nginx-health"
                     echo ""
                     curl -fsS "http://${APP_EC2_HOST}/api/v1/health" | grep -q '"healthy"'
@@ -145,7 +145,7 @@ pipeline {
             steps {
                 sshagent(credentials: ['app-ec2-ssh-key']) {
                     sh '''
-                        set -euo pipefail
+                        set -eu
                         SSH_OPTS="-o StrictHostKeyChecking=accept-new -o BatchMode=yes -o ConnectTimeout=15"
                         ssh ${SSH_OPTS} ${APP_EC2_USER}@${APP_EC2_HOST} "
                             cd /opt/roadwatch &&
