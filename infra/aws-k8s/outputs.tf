@@ -21,3 +21,11 @@ output "k8s_role_arn" {
 output "k8s_worker_ips" {
   value = [for w in aws_instance.k8s_workers : { name = w.tags["Name"], public_ip = w.public_ip, private_ip = w.private_ip }]
 }
+
+output "cloudfront_domain" {
+  value = aws_cloudfront_distribution.roadwatch.domain_name
+}
+
+output "cloudfront_url" {
+  value = "https://${aws_cloudfront_distribution.roadwatch.domain_name}"
+}

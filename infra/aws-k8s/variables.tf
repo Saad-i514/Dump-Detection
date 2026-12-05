@@ -40,9 +40,9 @@ variable "k8s_cp_instance_type" {
 }
 
 variable "worker_count" {
-  description = "Phase 10 expansion: set to 2 to provision worker-1 and worker-2"
+  description = "Phase 10 expansion: number of Kubernetes worker nodes"
   type        = number
-  default     = 0
+  default     = 2
 }
 
 variable "k8s_worker_instance_type" {

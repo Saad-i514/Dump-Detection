@@ -186,7 +186,7 @@ resource "aws_instance" "k8s_cp" {
 }
 
 # =============================================================================
-# Phase 10 Expansion: Optional Kubernetes Worker Nodes (worker_count = 0 by default)
+# Phase 10 Expansion: Kubernetes Worker Nodes (worker_count = 2)
 # =============================================================================
 
 resource "aws_instance" "k8s_workers" {
@@ -214,5 +214,57 @@ resource "aws_instance" "k8s_workers" {
 
   lifecycle {
     ignore_changes = [user_data]
+  }
+}
+
+# =============================================================================
+# HTTPS Edge Endpoint: AWS CloudFront Distribution (*.cloudfront.net)
+# =============================================================================
+
+resource "aws_cloudfront_distribution" "roadwatch" {
+  enabled         = true
+  is_ipv6_enabled = true
+  comment         = "RoadWatch Kubernetes App & Grafana HTTPS CloudFront Distribution"
+  price_class     = "PriceClass_200"
+
+  origin {
+    domain_name = aws_instance.k8s_workers[0].public_dns
+    origin_id   = "roadwatch-k8s-worker-1"
+
+    custom_origin_config {
+      http_port                = 80
+      https_port               = 443
+      origin_protocol_policy   = "http-only"
+      origin_ssl_protocols     = ["TLSv1.2"]
+      origin_read_timeout      = 60
+      origin_keepalive_timeout = 60
+    }
+  }
+
+  default_cache_behavior {
+    target_origin_id       = "roadwatch-k8s-worker-1"
+    viewer_protocol_policy = "redirect-to-https"
+    allowed_methods        = ["DELETE", "GET", "HEAD", "OPTIONS", "PATCH", "POST", "PUT"]
+    cached_methods         = ["GET", "HEAD"]
+    compress               = true
+
+    # AWS Managed Policies: CachingDisabled + AllViewer (forwards Authorization, cookies, query strings)
+    cache_policy_id          = "4135ea2d-6df8-44a3-9df3-4b5a84be39ad"
+    origin_request_policy_id = "216adef6-5c7f-47e4-b989-5492eafa07d3"
+  }
+
+  restrictions {
+    geo_restriction {
+      restriction_type = "none"
+    }
+  }
+
+  viewer_certificate {
+    cloudfront_default_certificate = true
+  }
+
+  tags = {
+    Name    = "roadwatch-cloudfront"
+    Project = "RoadWatch"
   }
 }
