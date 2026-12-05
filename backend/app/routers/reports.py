@@ -319,20 +319,24 @@ async def report_video_damage(
     unique_damages = ml_video_res.get("unique_damages", len(tracks))
     road_tier_val = road_tier.value if isinstance(road_tier, RoadTier) else str(road_tier)
 
-    created_or_updated_tickets: List[DamageTicketResponse] = []
-
-    # Process each unique tracked damage into a ticket
-    for idx, track in enumerate(tracks):
+    # Group tracked damages by damage class so one video produces at most 1 ticket per class
+    grouped_by_class: Dict[str, List[Dict[str, Any]]] = {}
+    for track in tracks:
         best = track.get("best", {})
+        if not best:
+            continue
         code = best.get("code") or "D40"
-        name = best.get("class_name") or "Damage"
-        sev_score = float(best.get("severity_score") or 0.5)
+        grouped_by_class.setdefault(code, []).append(best)
 
-        # Slightly perturb GPS coordinates along the corridor for successive detections
-        lat_offset = (idx * 0.00005)
-        lon_offset = (idx * 0.00005)
-        det_lat = round(latitude + lat_offset, 6)
-        det_lon = round(longitude + lon_offset, 6)
+    created_or_updated_tickets: List[DamageTicketResponse] = []
+    seen_ticket_ids: set[int] = set()
+
+    for code, class_detections in grouped_by_class.items():
+        top_det = max(class_detections, key=lambda d: float(d.get("severity_score") or 0.0))
+        name = top_det.get("class_name") or "Damage"
+        sev_score = float(top_det.get("severity_score") or 0.5)
+        det_lat = round(latitude, 6)
+        det_lon = round(longitude, 6)
 
         existing = await ticket_service.find_duplicate_ticket(
             db=db,
@@ -358,9 +362,14 @@ async def report_video_damage(
             )
             existing.priority_score = new_score
             existing.severity_level = new_sev
+            current_dets = list(existing.detections_json or [])
+            current_dets.append(top_det)
+            existing.detections_json = current_dets
             await db.commit()
             await db.refresh(existing)
-            created_or_updated_tickets.append(DamageTicketResponse.model_validate(existing))
+            if existing.id not in seen_ticket_ids:
+                seen_ticket_ids.add(existing.id)
+                created_or_updated_tickets.append(DamageTicketResponse.model_validate(existing))
         else:
             ticket_code = await ticket_service.generate_ticket_code(db)
             pri_score, sev_level = ticket_service.calculate_priority_score(
@@ -381,8 +390,8 @@ async def report_video_damage(
                 status=TicketStatus.PENDING.value,
                 report_count=1,
                 before_image_url=video_url,
-                detections_json=[best],
-                title=f"{name} identified via Video Inspection",
+                detections_json=class_detections,
+                title=f"{name} ({len(class_detections)} detected) via Video Inspection",
                 address=road_name,
                 image_path=f"uploads/{unique_video_name}",
                 image_filename=unique_video_name,
@@ -400,7 +409,9 @@ async def report_video_damage(
             db.add(report)
             await db.commit()
             await db.refresh(ticket)
-            created_or_updated_tickets.append(DamageTicketResponse.model_validate(ticket))
+            if ticket.id not in seen_ticket_ids:
+                seen_ticket_ids.add(ticket.id)
+                created_or_updated_tickets.append(DamageTicketResponse.model_validate(ticket))
 
     return VideoReportResultResponse(
         message=f"Video analysis complete. Processed {ml_video_res.get('frames_processed', 0)} frames, identified {unique_damages} unique damages.",
