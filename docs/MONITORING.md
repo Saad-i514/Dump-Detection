@@ -29,6 +29,15 @@ All stateful monitoring components are backed by `local-path` PersistentVolumeCl
 - **Grafana Database & Plugins:** `2Gi` PVC (plus sidecar auto-discovery of ConfigMaps labeled `grafana_dashboard: "1"`)
 - **Alertmanager State:** `1Gi` PVC
 
+### Why `kube-prometheus-stack` (and Why Not Alternatives)?
+| Component | Purpose | Why We Used It | Why Not Alternatives? |
+| --- | --- | --- | --- |
+| **Prometheus + Operator (`kube-prometheus-stack`)** | Pull-based time-series database + declarative `ServiceMonitor`/`PrometheusRule` CRDs | CNCF standard for Kubernetes; auto-discovers pods, nodes, and services with zero manual IP config; free & self-hosted | **AWS CloudWatch** charges per custom metric/dashboard and lacks native PromQL/Kubernetes `ServiceMonitor` discovery; **Datadog/New Relic** are expensive commercial SaaS |
+| **Grafana (Sidecar Provisioning)** | Visualizes 27 dashboards over HTTPS (`/grafana`) | Dashboards are stored as Kubernetes ConfigMaps in Git, so they survive pod restarts and cluster rebuilds automatically | Manually clicking/building dashboards in UI loses work if Grafana is recreated |
+| **Alertmanager** | Deduplicates, groups, silences, and routes firing alerts | Separates alert evaluation (Prometheus) from alert delivery/grouping, preventing alert storms | Simple cron/bash health scripts lack grouping, `for:` hold windows, and silencing |
+| **FastAPI `prometheus-fastapi-instrumentator`** | Exposes `/metrics` (RPS, status codes, latency histograms) directly from backend | Zero-overhead in-process HTTP instrumentation with exact per-route latency quantiles | Parsing Nginx access logs with external log shippers adds latency and extra containers |
+| **Node Exporter + `kube-state-metrics`** | Hardware telemetry (CPU/RAM/disk/net) + K8s object states (restarts, `CrashLoopBackOff`) | Together they give full visibility from Linux kernel up to Kubernetes Deployments | `metrics-server` alone only tracks momentary CPU/RAM for HPA and keeps no history or pod-state metrics |
+
 ---
 
 ## 2. Four Pillars of Telemetry Monitored

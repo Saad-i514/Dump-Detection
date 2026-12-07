@@ -20,7 +20,20 @@ Rather than placing CI/CD, container orchestration, and application workloads on
 
 ---
 
-## 2. Complete AWS Resource Inventory
+## 2. Why These AWS Services (and Why Not Alternatives)
+
+| Decision | Chosen Option | Purpose | Why Not the Alternative? |
+| --- | --- | --- | --- |
+| **Infrastructure Provisioning** | **Terraform (`infra/aws-k8s/`, `infra/aws-cicd/`)** | Declarative IaC for EC2, IAM, SGs, ECR, CloudFront | **AWS Console (ClickOps)** cannot be version-controlled or audited for drift; **CloudFormation** is AWS-locked and harder to read/modularize |
+| **Compute Sizing** | **`m7i-flex.large` (CP), `c7i-flex.large` (Workers), `t3.small` (Jenkins)** | Right-sized RAM/CPU (8 GB for CP + Monitoring, 4 GB per Worker, 2 GB + swap for Jenkins) | **`t3.micro` (1 GB RAM)** OOM-kills `kubeadm`, Calico, and Prometheus; **`t3.medium`** is not Free-Tier eligible on this account |
+| **Container Registry** | **AWS ECR (Private)** | Stores versioned `roadwatch-backend` & `roadwatch-frontend` images | **Docker Hub** has pull rate limits and requires static passwords; ECR authenticates natively via IAM Instance Profiles and scans on push |
+| **HTTPS Edge** | **AWS CloudFront (`E12AXPU2NHAJZ`)** | Terminates TLS (`https://d7wo3mfkaafg6.cloudfront.net`) with HTTP→HTTPS redirect | **Raw EC2 IP** only supports plain HTTP (insecure for JWTs, Grafana, Headlamp); **AWS ALB** incurs hourly fixed charges and still needs a custom domain + ACM cert for HTTPS |
+| **AWS Auth on EC2** | **IAM Instance Profiles** | Grants scoped ECR access to Jenkins & K8s nodes | **Static IAM Access Keys (`AWS_ACCESS_KEY_ID`)** never expire automatically and risk credential leakage if committed or stolen |
+| **Database** | **Neon PostgreSQL (`ap-southeast-1`)** | Stores tickets, reports, and users across multiple backend replicas | **SQLite** cannot handle multi-node concurrent writes; **AWS RDS** adds extra billable compute/storage overhead |
+
+---
+
+## 3. Complete AWS Resource Inventory
 
 ### 2.1 EC2 Compute Instances
 

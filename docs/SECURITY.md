@@ -50,3 +50,17 @@ flowchart LR
 4. **Application-Level Security:**
    - Passwords hashed with `bcrypt` (never stored or returned in plaintext).
    - Stateless HS256 JWT authentication with strict role-based authorization (`OFFICIAL` required for ticket status transitions; `CITIZEN` registration cannot self-assign `OFFICIAL`).
+
+---
+
+## 4. Security Trade-Offs (Why Each Control Was Chosen Over Alternatives)
+
+| Security Control | Why We Used It | Why Not the Simpler Alternative? |
+| --- | --- | --- |
+| **IAM Instance Profiles** | Automatic short-lived STS token rotation via IMDSv2 | **Static IAM Access Keys** sit in plaintext on disk and cause full-account compromise if leaked |
+| **Private K8s API (`:6443`)** | Accessible only from Jenkins SG & Admin IP | **Public `:6443` (`0.0.0.0/0`)** exposes the cluster control plane to internet-wide brute-force and CVE scanners |
+| **ClusterIP-Only Prometheus & Alertmanager** | Zero public attack surface; accessed via SSH port-forward | **Public Prometheus** has no built-in login and exposes internal cluster topology and metric labels |
+| **Namespaced K8s RBAC (`jenkins-deployer`)** | Jenkins can only manage `roadwatch` workloads | **`cluster-admin` in Jenkins** would let any compromised CI job read Secrets or destroy `kube-system` |
+| **Calico `NetworkPolicy`** | Enforces explicit allow-list between Ingress, Monitoring, Frontend, and Backend | **Default Kubernetes networking** allows any compromised pod in any namespace to talk to every other pod freely |
+| **Non-Root Docker Users (UID `10001`)** | Limits container-escape impact if an app vulnerability occurs | **Default `root` containers** give an attacker UID 0 inside the container |
+| **Short-Lived Headlamp Tokens (`2h`–`24h`)** | Automatically expire if a browser tab or clipboard is left unattended | **Permanent non-expiring Secret tokens** stay valid forever until manually revoked |

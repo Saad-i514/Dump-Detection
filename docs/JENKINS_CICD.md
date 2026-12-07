@@ -17,6 +17,14 @@ Jenkins was installed and configured completely via automation ([`infra/aws-cicd
   - `k8s-jenkins-kubeconfig` *(Secret File)*: Least-privilege `jenkins-deployer` ServiceAccount kubeconfig targeting `https://172.31.46.37:6443` over the private VPC (scoped exclusively to the `roadwatch` namespace).
   - `k8s-app-url` *(Secret Text)*: `http://172.31.39.47` (Worker 1 private VPC Ingress endpoint used by Stage 12 health checks).
 
+### Why Jenkins on a Dedicated EC2 (and Why Not Alternatives)?
+| Decision | Why We Chose It | Why Not Alternatives? |
+| --- | --- | --- |
+| **Jenkins on Separate EC2** | Keeps heavy Docker/Next.js builds isolated from Kubernetes worker CPU/RAM; lives inside the private VPC so it can reach K8s API `:6443` without exposing `:6443` to the internet | **Running Jenkins inside App/K8s EC2** causes resource contention and mixes build privileges with runtime workloads; **GitHub Actions (cloud runners)** cannot reach a private-only K8s API `:6443` without opening it publicly or maintaining a self-hosted runner |
+| **Declarative `Jenkinsfile` + Groovy Bootstrap** | Entire CI/CD pipeline is version-controlled in Git alongside the app and provisioned without manual clicking | **Manual Freestyle Jenkins Jobs** drift over time, cannot be code-reviewed in PRs, and are lost if the server is rebuilt |
+| **Immutable `<build>-<sha>` Tags** | Ties every deployed container directly to its exact Jenkins build and Git commit for instant, deterministic rollbacks | **Using `:latest` only** makes it impossible to know which commit is running or roll back cleanly |
+| **Scoped `jenkins-deployer` RBAC** | Limits blast radius strictly to the `roadwatch` namespace (cannot read Secrets or touch `kube-system`/`monitoring`) | **Using `admin.conf` (`cluster-admin`)** violates least privilege — a compromised build script could take over the entire cluster |
+
 ---
 
 ## 2. End-to-End CI/CD Flow

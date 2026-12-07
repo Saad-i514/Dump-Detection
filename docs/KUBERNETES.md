@@ -38,6 +38,18 @@ flowchart TB
 ### Why Calico Always-On VXLAN?
 On AWS EC2, instances enforce **Source/Destination Check** by default, which drops raw unencapsulated pod-to-pod packets (`192.168.x.x`) traversing between nodes in the same VPC subnet. Configuring Calico's `Installation` resource with `encapsulation: VXLAN` wraps pod traffic inside standard UDP packets between EC2 private IPs (`172.31.x.x`), enabling reliable cross-node pod communication, DNS resolution, and full `NetworkPolicy` enforcement.
 
+### Kubernetes Component Choices (Why Used & Why Not Alternatives)
+
+| Component | Purpose | Why We Used It | Why Not Alternatives? |
+| --- | --- | --- | --- |
+| **`kubeadm` (Self-Managed K8s)** | Bootstraps standard Kubernetes v1.31 cluster | Full visibility into PKI certs, `etcd`, API server, kubelet, and node joining; zero EKS control-plane fee | **AWS EKS** costs ~\$73/mo just for the control plane; **k3s/Minikube** abstract away real `kubeadm` production administration |
+| **`containerd`** | Runs pods on Control Plane & Worker nodes | CNCF-graduated, minimal CRI runtime with `SystemdCgroup = true` | **Docker Engine** is no longer supported directly by Kubernetes (`dockershim` removed) and wastes RAM on unused Docker CLI/build daemons |
+| **Calico CNI (VXLAN)** | Pod IPAM, cross-node routing, and L3/L4 firewall | Enforces Kubernetes `NetworkPolicy` and works cleanly across AWS VPC subnets with VXLAN | **Flannel** has no `NetworkPolicy` support; **Cilium** requires heavier eBPF kernel setup for a learning cluster |
+| **Ingress-NGINX (`hostNetwork`)** | HTTP routing (`/api`, `/docs`, `/grafana`, `/k8s/`, `/`) | Industry-standard L7 router supporting 60 MB uploads and 300s video timeouts on bare-metal/EC2 ports `80`/`443` | **`NodePort`** exposes ugly high ports (`30000–32767`); **`LoadBalancer`** requires an extra billable AWS ELB per service |
+| **`local-path-provisioner`** | Dynamic `StorageClass` for Prometheus/Grafana PVCs | Zero-cost dynamic PVC provisioning on EC2 `gp3` volumes out of the box | **Manual `hostPath`** requires hand-creating PVs; **EBS CSI Driver** requires extra IAM/CSI setup (documented for Phase 11 HA) |
+| **`metrics-server` + HPA** | Auto-scales pods (2–5 replicas at 75% CPU) | Lightweight official Kubernetes metrics API powering `kubectl top` and `HorizontalPodAutoscaler` | Manual `kubectl scale` cannot react automatically to traffic spikes |
+| **Headlamp (`/k8s/`)** | Web UI for inspecting nodes, pods, logs, and events | Official Kubernetes SIG UI dashboard, lightweight single pod, modern UX, token auth | **Legacy `kubernetes-dashboard`** was retired/archived by Kubernetes SIG UI |
+
 ---
 
 ## 2. Secure Private AWS ECR Pulling (Zero Static Credentials)

@@ -81,7 +81,25 @@ flowchart LR
 
 ---
 
-## 5. Complete Documentation Suite
+## 5. Technology Stack Justification (Purpose, Why Chosen & Why Not Alternatives)
+
+| Component | Purpose in RoadWatch | Why We Used It | Why Not Common Alternatives |
+| --- | --- | --- | --- |
+| **AWS EC2 (4 Instances)** | Dedicated compute for Jenkins, K8s Control Plane, Worker 1, and Worker 2 | Full control over OS, kernel, `kubeadm`, and Free-Tier-eligible `m7i-flex.large` / `c7i-flex.large` / `t3.small` instances | **AWS EKS** costs ~\$73/mo for the control plane alone (not Free Tier) and hides cluster bootstrapping internals needed for hands-on DevOps learning; **Vercel Serverless** hit a hard 4.5 MB upload limit and function timeout on 10 MB+ videos |
+| **Terraform (IaC)** | Codifies VPC rules, IAM, ECR, EC2s, and CloudFront | Reproducible, auditable (`terraform plan`), zero-drift state management, easy scaling (`worker_count`) and cleanup (`terraform destroy`) | **Manual AWS Console** is error-prone and non-reproducible; **CloudFormation** is AWS-only and verbose compared to HCL |
+| **Self-Managed Kubernetes (`kubeadm`)** | Orchestrates backend & frontend replicas, rolling updates, self-healing, HPA, Ingress | Industry-standard orchestration with zero-downtime rollouts, automatic rollbacks, and practical hands-on mastery of control-plane/worker mechanics | **Docker Compose** cannot schedule across multiple nodes, lacks native HPA/RBAC/NetworkPolicies, and has brief downtime on container recreate |
+| **`containerd`** | Container runtime on all 3 Kubernetes nodes | Official lightweight CNCF CRI runtime used by modern Kubernetes (`v1.24+`), lower memory overhead | **Docker Engine on K8s nodes** was deprecated (`dockershim` removed in K8s 1.24) and adds unnecessary daemon bloat |
+| **Calico CNI (VXLAN)** | Pod networking + L3/L4 firewall (`NetworkPolicy`) | Supports Kubernetes `NetworkPolicy` enforcement AND works seamlessly on AWS EC2 via VXLAN overlay | **Flannel** does not enforce `NetworkPolicy`; unencapsulated **BGP** fails on AWS EC2 when Source/Dest Check is enabled |
+| **Jenkins (Dedicated EC2)** | 13-stage CI/CD automation (test → build → push → deploy → rollback) | Full pipeline-as-code (`Jenkinsfile`), direct private VPC access to K8s API `:6443`, native IAM instance profile ECR push, rich Prometheus metrics plugin | **GitHub Actions** would require opening K8s API `:6443` publicly or hosting a self-hosted runner anyway, plus static AWS/OIDC setup |
+| **AWS ECR + Kubelet Credential Provider** | Private Docker registry + automatic node image pulls | Tight IAM integration, `scanOnPush` vulnerability scanning, auto-refreshing 6h tokens with zero static keys | **Docker Hub** exposes private limits/rate-limits and requires static credentials in K8s `imagePullSecrets` |
+| **AWS CloudFront** | Public HTTPS edge (`https://d7wo3mfkaafg6.cloudfront.net`) | Free-tier-friendly global TLS termination (`HTTP → HTTPS`) without buying a custom domain | **Raw EC2 IP** cannot have a valid browser-trusted TLS cert; **AWS ALB** adds ~\$18–\$25/mo fixed cost |
+| **Neon PostgreSQL (`ap-southeast-1`)** | Managed relational database for tickets, reports, and users | Concurrent multi-replica writes across worker pods, SSL pooling, same region (`ap-southeast-1`) as AWS cluster | **SQLite on local PVC** only allows a single writer and ties backend pods to one node; **AWS RDS** adds extra cost/management |
+| **Prometheus + Grafana + Alertmanager** | Metrics collection, 27 dashboards, and 9 alert rules | Open-source CNCF standard, native K8s `ServiceMonitor` discovery, PromQL alerting, persistent PVCs, zero per-host SaaS fees | **Datadog / New Relic** are expensive commercial SaaS; **AWS CloudWatch** alone lacks native K8s pod/FastAPI/Jenkins PromQL dashboards |
+| **Headlamp** | Web-based Kubernetes cluster management UI (`/k8s/`) | Official Kubernetes SIG UI dashboard — lightweight, modern, actively maintained, Bearer token auth | **Legacy `kubernetes-dashboard`** was retired/archived by Kubernetes SIG UI (Helm repo returns 404) |
+
+---
+
+## 6. Complete Documentation Suite
 
 Each aspect of the infrastructure has a dedicated deep-dive report in [`docs/`](docs/):
 
