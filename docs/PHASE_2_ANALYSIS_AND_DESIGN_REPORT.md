@@ -1,4 +1,4 @@
-# PHASE 2: Analysis and Design Report
+# PHASE 2: Comprehensive Analysis and Design Report
 
 | Field | Details |
 | --- | --- |
@@ -7,40 +7,80 @@
 | **Instructor** | Snr. Lec. Fawad Khan |
 | **Targeted CLO** | CLO 2 — Bloom's Taxonomy Level: C3 (Apply) [10 Marks] |
 | **Project Title** | **RoadWatch** — AI-Assisted Road Damage Detection, GIS Prioritization & Cloud DevOps Platform |
-| **Repository** | `https://github.com/Saad-i514/Dump-Detection` |
-| **Live HTTPS System** | `https://d7wo3mfkaafg6.cloudfront.net/` |
+| **Repository** | `https://github.com/Saad-i514/Dump-Detection` (Branch: `main`) |
+| **Live Production URL** | `https://d7wo3mfkaafg6.cloudfront.net/` |
+| **Swagger OpenAPI Docs** | `https://d7wo3mfkaafg6.cloudfront.net/docs` |
 
 ---
 
-## 1. Objective
+## 1. Executive Summary & Architectural Context
 
-The objective of Phase 2 is to transform the **RoadWatch** problem statement and its five core functional requirements into a rigorous, industry-standard software design using UML notations — covering technology selection and rationale, Use Case modeling, Class Diagrams, Sequence Diagrams, and a production AWS/Kubernetes Deployment Diagram.
+Municipal road networks suffer from rapid surface deterioration — potholes, alligator cracking, and longitudinal/transverse fissures — that directly cause traffic congestion, vehicle damage, and road accidents. Traditional civic reporting workflows rely on manual citizen complaints, unstructured phone calls, or periodic manual road surveys. These approaches suffer from four critical engineering failures:
 
----
+1. **Unverified & Subjective Reports:** Citizens submit blurry or non-road photos without objective severity measurements, forcing engineers to manually triage every submission.
+2. **Duplicate Ticket Flooding:** Dozens of commuters report the exact same pothole along a busy highway, creating redundant work orders and wasting municipal dispatch budgets.
+3. **Lack of Data-Driven Prioritization:** Minor residential cracks are often queued ahead of critical highway potholes because no automated scoring formula combines defect severity, road importance, and citizen report frequency.
+4. **No Proof-of-Repair Accountability:** Contractors mark tickets as completed without objective verification that the road surface defect was actually fixed.
 
-## 2. Tools, Technologies, and Frameworks
+**RoadWatch** solves all four challenges through an integrated, cloud-native software architecture combining:
+- A **Next.js 16 + Leaflet GIS Web Application** for Citizens and Municipal Authorities.
+- An asynchronous **FastAPI Backend** performing geospatial deduplication, priority scoring, corridor bundling, and JWT Role-Based Access Control (RBAC).
+- An external **Ultralytics YOLO Computer Vision Service** performing object detection on images and asynchronous multi-frame IoU tracking on dashcam videos.
+- A **Neon PostgreSQL** managed cloud database (`ap-southeast-1`) storing normalized relational records.
+- A **4-EC2 AWS Kubernetes (`kubeadm` + `containerd`) + Jenkins CI/CD + Terraform + CloudFront + Prometheus/Grafana** production deployment.
 
-Every tool in the RoadWatch stack was selected deliberately based on engineering trade-offs (performance, scalability, security, and cloud cost).
-
-| Category | Chosen Tool / Framework | Purpose in RoadWatch | Why Chosen Over Alternatives |
-| --- | --- | --- | --- |
-| **IDE & Version Control** | VS Code, Git, GitHub (`Saad-i514/Dump-Detection`) | Source editing, branch integration (`Haxxan` backend + `Tooba` frontend → `main`), webhook CI/CD triggers | Industry-standard workflow with native GitHub push webhooks and multi-language tooling |
-| **Frontend Framework** | **Next.js 16.4.6** (React 19, TypeScript, Tailwind CSS v4) | Citizen Reporting Portal, Authority GIS Dashboard, Login/Register, Ticket Tracker | App Router, `output: "standalone"` small Docker footprint, strong TypeScript type safety vs. plain React SPA |
-| **GIS & Visualization** | **Leaflet** (`react-leaflet`) & **Recharts** | Interactive map pin-drop for GPS coordinates, citywide defect map, severity/status analytics charts | Open-source with OpenStreetMap tiles (zero Google Maps API billing) |
-| **Backend Framework** | **FastAPI** (Python 3.11+, Uvicorn, Pydantic v2) | Async REST API (`/api/v1/*`), OpenAPI/Swagger docs (`/docs`), multipart image/video uploads, `/metrics` | Native `async/await` for non-blocking ML HTTP calls, automatic Pydantic validation & OpenAPI docs vs. synchronous Flask/Django |
-| **Database & ORM** | **Neon PostgreSQL** (`ap-southeast-1`) + **SQLAlchemy 2.0 Async** (`asyncpg` / `aiosqlite`) | Persists `users`, `damage_tickets`, and `ticket_reports` across multiple backend replicas | Concurrent multi-pod writes with SSL pooling in same region as AWS cluster; avoids SQLite single-writer lock & RDS fixed cost |
-| **Authentication & Security** | **PyJWT** (HS256) + **bcrypt** + OAuth2 Bearer | Stateless JWT authentication, salted password hashing, Role-Based Access Control (`CITIZEN` vs. `OFFICIAL`) | Industry-standard cryptographic hashing and stateless horizontal scaling across Kubernetes replicas |
-| **Computer Vision / AI** | **Ultralytics YOLO (PyTorch)** external ML service (`d27aph0gu4g2ie.cloudfront.net`) | Detects `D00` Longitudinal Crack, `D10` Transverse Crack, `D20` Alligator Crack, `D40` Pothole; async video tracking | Decouples heavy ML inference from the web backend; async `/detect/video/jobs` prevents gateway timeouts |
-| **Containerization** | **Docker** (Multi-stage builds) + **`containerd`** (K8s runtime) | Packages backend & frontend into minimal non-root images (UID `10001`) | Multi-stage builds cut image size dramatically; `containerd` is the official lightweight Kubernetes CRI runtime |
-| **Orchestration & IaC** | **Self-Managed Kubernetes (`kubeadm` v1.31)** + **Terraform** + **Calico VXLAN** + **Ingress-NGINX** | 3-node cluster (Control Plane + 2 Workers), HPA (2–5 replicas), NetworkPolicies, RBAC, automated IaC | Full control and zero EKS control-plane fee (~\$73/mo saved); Terraform ensures reproducible, zero-drift AWS provisioning |
-| **CI/CD & Registry** | **Jenkins LTS** (Dedicated EC2) + **AWS ECR** (Private) | 13-stage automated test → build → push → K8s rollout → health check → auto-rollback pipeline | Private VPC access to K8s API `:6443` without exposing `:6443` publicly; IAM instance profiles eliminate static AWS keys |
-| **Edge & Monitoring** | **AWS CloudFront** + **Prometheus** + **Grafana** + **Alertmanager** + **Headlamp** | HTTPS TLS termination, 27 Grafana dashboards, 9 alert rules, Kubernetes web UI (`/k8s/`) | Free-tier HTTPS without buying a domain; CNCF-standard observability with persistent PVCs |
+### 1.1 Software Engineering Design Principles Applied
+- **Separation of Concerns (4-Tier Architecture):** Presentation (Next.js), Edge/API Gateway (CloudFront + Ingress-NGINX), Application/Business Logic (FastAPI Routers & Services), AI Inference (External YOLO Service), and Data Persistence (Neon PostgreSQL) are strictly decoupled.
+- **Stateless Horizontal Scalability:** Backend pods hold zero in-memory session state (using HS256 JWT tokens and external Neon PostgreSQL), allowing Kubernetes HPA to scale replicas seamlessly from 2 to 5 pods.
+- **Least-Privilege Security (Defense in Depth):** Separate AWS IAM Instance Profiles, private-only Kubernetes API (`:6443`), namespaced Kubernetes RBAC (`jenkins-deployer`), Calico `NetworkPolicy` allow-lists, non-root containers (UID `10001`), and HTTPS TLS termination via CloudFront.
+- **Design for Failure:** Exponential backoff retries (`1s, 2s, 4s, 6s`) on ML `429`/`503` responses, automatic `409 → /detect/video/jobs` async fallback, Kubernetes readiness/liveness probes, zero-downtime `RollingUpdate` (`maxUnavailable: 0`), and automated Jenkins `kubectl rollout undo` on failure.
 
 ---
 
-## 3. Main Use Case Diagram & 5 Core Use Cases
+## 2. Tools, Technologies, and Frameworks (With Engineering Rationale)
 
-### 3.1 Main Use Case Diagram
+Every component in RoadWatch was selected by evaluating technical trade-offs against common industry alternatives.
+
+| Layer / Category | Chosen Technology | Exact Purpose in RoadWatch | Why We Chose It | Why Not Common Alternatives? |
+| --- | --- | --- | --- | --- |
+| **IDE & Source Control** | VS Code, Git, GitHub (`Saad-i514/Dump-Detection`) | Development, integrating `Haxxan` (backend) & `Tooba` (frontend) branches onto `main`, automated push webhooks | Multi-language support, Git history traceability, native webhook integration with Jenkins | Manual zip transfers or non-webhook polling delay builds and risk code drift |
+| **Frontend Framework** | **Next.js 16.4.6** (React 19, TypeScript, Tailwind CSS v4) | Citizen Portal, Authority Dashboard, Login/Register, Ticket Tracker, Profile UI | App Router, `output: "standalone"` minimal Docker image (~150 MB), compile-time TypeScript safety | Plain React CRA/SPA lacks built-in routing/standalone server optimizations; server-rendered templates lack interactive GIS responsiveness |
+| **GIS & Data Viz** | **Leaflet (`react-leaflet`)** & **Recharts** | Interactive map pin-drop for GPS coordinates, citywide defect markers, severity & status charts | 100% open-source using OpenStreetMap tiles (zero API billing), responsive React components | **Google Maps API** requires credit-card billing & API key quotas |
+| **Backend API** | **FastAPI** (Python 3.11, Uvicorn, Pydantic v2, `httpx`) | Async REST API (`/api/v1/*`), Swagger UI (`/docs`), multipart image/video ingestion, Prometheus `/metrics` | Native `async/await` prevents worker blocking during 60s+ ML calls; auto-generates OpenAPI 3.1 schema | **Flask/Django** are primarily synchronous (blocking threads on long ML HTTP calls) and require extra libraries for OpenAPI + schema validation |
+| **Database & ORM** | **Neon PostgreSQL (`ap-southeast-1`)** + **SQLAlchemy 2.0 Async (`asyncpg`)** | Stores `users`, `damage_tickets`, and `ticket_reports` with SSL connection pooling | Supports concurrent multi-replica writes across Kubernetes worker pods in the same AWS region (`ap-southeast-1`) | **SQLite** allows only a single writer (causes lock contention across pods); **AWS RDS** adds fixed hourly compute billing |
+| **Authentication** | **PyJWT** (HS256) + **bcrypt** + OAuth2 Bearer | Stateless JWT authentication, salted password hashing, `CITIZEN` vs. `OFFICIAL` RBAC | Cryptographically strong adaptive hashing (`bcrypt`) and stateless verification across replicas | Server-side sticky sessions complicate multi-pod load balancing; plaintext/MD5 passwords are insecure |
+| **Computer Vision ML** | **Ultralytics YOLO (PyTorch)** (`d27aph0gu4g2ie.cloudfront.net`) | Detects `D00`, `D10`, `D20`, `D40` defects with bounding boxes, confidence, severity, and multi-frame IoU tracking | Decouples heavy CPU/GPU inference from web API; async job queue prevents HTTP gateway timeouts | Running PyTorch inside every backend pod would bloat each image by >3 GB and starve API memory |
+| **Containerization** | **Docker (Multi-Stage)** + **`containerd`** (K8s Runtime) | Builds small non-root production images; runs pods natively on Kubernetes nodes | Multi-stage builds exclude compilers & dev deps; `containerd` is the official lightweight CNCF CRI runtime | **Docker Engine on K8s nodes** was deprecated (`dockershim` removed in K8s 1.24) and wastes RAM |
+| **Orchestration** | **Self-Managed Kubernetes (`kubeadm` v1.31)** + **Calico VXLAN** + **Ingress-NGINX** | 3-node cluster (Control Plane + 2 Workers), HPA (2–5 pods), NetworkPolicies, RBAC, rolling updates | Hands-on mastery of real cluster internals with zero EKS control-plane fee (saves ~\$73/mo) | **Docker Compose** is single-node only (no HPA/RBAC/multi-node failover); **Vercel Serverless** blocked 9.78 MB videos with `413` (4.5 MB cap) |
+| **Infrastructure as Code** | **Terraform (`>= 1.5.0`)** (`infra/aws-k8s/`, `infra/aws-cicd/`) | Provisions EC2s, IAM roles, Security Groups, ECR repos, and CloudFront with zero drift | Reproducible, auditable (`terraform plan`), easy scaling (`worker_count`), clean teardown (`terraform destroy`) | **Manual AWS Console** is error-prone and non-repeatable; **CloudFormation** is AWS-only and verbose |
+| **CI/CD & Registry** | **Jenkins LTS** (Dedicated EC2) + **AWS ECR** (Private) | 13-stage automated test → build → push → K8s rollout → health check → rollback pipeline | Lives inside private VPC to reach K8s API `:6443` safely; IAM instance profiles eliminate static AWS keys | **GitHub Actions** cloud runners cannot reach a private-only `:6443` API without exposing it publicly; **Docker Hub** has pull rate limits |
+| **Edge & Observability** | **AWS CloudFront** + **Prometheus** + **Grafana** + **Alertmanager** + **Headlamp** | HTTPS TLS edge (`d7wo3mfkaafg6.cloudfront.net`), 27 dashboards, 9 alerts, K8s Web UI (`/k8s/`) | Free-tier HTTPS without buying a domain; CNCF-standard pull metrics with persistent PVCs | **Datadog/New Relic** are costly commercial SaaS; **legacy `kubernetes-dashboard`** was retired/archived |
+
+---
+
+## 3. Functional & Non-Functional Requirements
+
+### 3.1 Functional Requirements
+- **FR-01 (Account Management & RBAC):** Users shall register as `CITIZEN`, log in via JSON or OAuth2 form to obtain a JWT, view their profile (`/auth/me`), and have privileged status updates restricted strictly to `OFFICIAL` accounts.
+- **FR-02 (Image Damage Ingestion):** Citizens shall upload road images (JPEG/PNG/WebP ≤ 10 MB) with GPS coordinates and road tier, receiving YOLO bounding boxes, damage classes, severity scores, and a generated/matched ticket code.
+- **FR-03 (Geospatial Deduplication):** Reports of the same primary damage class within a **20-meter Haversine radius** of an open ticket shall merge into that ticket, incrementing `report_count` and recalculating priority.
+- **FR-04 (Multi-Frame Video Inspection):** Users shall upload road inspection videos (MP4/MOV/AVI/MKV ≤ 50 MB) processed asynchronously via `/detect/video/jobs`, grouping tracked damages into **at most 1 ticket per unique damage class** with zero duplicate rows.
+- **FR-05 (Live Ticket Tracking & Authority GIS Dashboard):** Citizens shall track ticket status by code/ID; Officials shall view citywide GIS defect maps, analytics summaries, sorted priority queues, and corridor work-order bundles (`/nearby-bundle`).
+- **FR-06 (AI Proof-of-Repair Verification):** Officials submitting an after-repair photo shall trigger YOLO verification — transitioning the ticket to `RESOLVED` if 0 defects remain, or `NEEDS_REVIEW` if defects persist.
+- **FR-07 (Automated CI/CD & Observability):** Code pushes to `main` shall automatically test, containerize, push to ECR, roll out to Kubernetes, health-check, and roll back on failure, while exposing live metrics to Prometheus/Grafana.
+
+### 3.2 Non-Functional Requirements
+- **NFR-01 (Performance):** Standard REST endpoints & frontend pages shall respond in `< 1.0s` over CloudFront HTTPS; Nginx/Ingress shall support up to `60 MB` uploads and `300s` proxy timeouts for video analysis.
+- **NFR-02 (Availability & Zero-Downtime):** Both backend and frontend run `2` replicas across worker nodes with `RollingUpdate (maxUnavailable: 0, maxSurge: 1)` and automated rollback.
+- **NFR-03 (Scalability):** Kubernetes HPA (`autoscaling/v2`) shall automatically scale backend and frontend pods between `2` and `5` replicas when average CPU utilization exceeds `75%`.
+- **NFR-04 (Security):** Zero static AWS credentials in code/images/K8s; Kubernetes API (`:6443`) and Prometheus (`:9090`) never exposed publicly; all public web traffic enforced over HTTPS (`redirect-to-https`).
+- **NFR-05 (Observability):** Metrics across all 4 EC2s, Kubernetes objects, Jenkins builds, and FastAPI HTTP routes shall persist across restarts on PVCs and trigger Alertmanager rules for CPU/RAM/Disk/Pod/5xx anomalies.
+
+---
+
+## 4. Main Use Case Diagram & Detailed Use Case Specifications
+
+### 4.1 Main Use Case Diagram
 
 ```mermaid
 flowchart LR
@@ -73,60 +113,132 @@ flowchart LR
     Dev --> UC5
 ```
 
-### 3.2 Detailed Use Case Specifications
+### 4.2 Detailed Use Case Specifications (1 Per Core Feature)
 
-#### UC-1: Citizen & Official Authentication and Role-Based Access Control (RBAC)
-- **Primary Actors:** Citizen, Municipal Official
-- **Preconditions:** User accesses `https://d7wo3mfkaafg6.cloudfront.net/login` or `/register`.
-- **Main Flow:**
-  1. Citizen registers via `POST /api/v1/auth/register` with full name, email, and password (role is enforced as `CITIZEN`; self-registering as `OFFICIAL` is blocked with `HTTP 403`).
-  2. Password is salted and hashed via `bcrypt`; user record is stored in Neon PostgreSQL.
-  3. User signs in via `POST /api/v1/auth/login` (or OAuth2 `/api/v1/auth/token`) and receives an HS256 JWT Bearer token.
-  4. Frontend attaches `Authorization: Bearer <token>` to subsequent requests; `GET /api/v1/auth/me` validates the session.
-- **Postconditions:** Authenticated user accesses authorized routes (`OFFICIAL` unlocks Authority Command Dashboard & status updates).
+#### UC-1: Citizen & Official Authentication and Role-Based Access Control
+- **Actors:** Citizen Reporter, Municipal Official
+- **Trigger:** User navigates to `/login` or `/register` (or authorizes in Swagger `/docs`).
+- **Preconditions:** Neon PostgreSQL is connected; demo accounts (`official@rda.gov.pk`, `citizen@example.com`) are seeded on initial startup.
+- **Main Success Scenario:**
+  1. Citizen enters full name, email, and password (≥ 6 chars) and submits `POST /api/v1/auth/register`.
+  2. Backend validates schema via Pydantic, hashes the password with `bcrypt`, assigns `role = CITIZEN`, inserts into `users`, and returns `201 Created` with an HS256 JWT (`access_token`).
+  3. Existing users log in via `POST /api/v1/auth/login` (JSON) or `POST /api/v1/auth/token` (OAuth2 form); backend verifies `bcrypt` hash and returns JWT.
+  4. Frontend stores session and sends `Authorization: Bearer <token>`; `GET /api/v1/auth/me` validates active user profile.
+- **Alternative & Exception Flows:**
+  - *Duplicate Email:* Returns `409 Conflict`.
+  - *Privilege Escalation Attempt (`role="OFFICIAL"` on public register):* Blocked with `403 Forbidden`.
+  - *Invalid Credentials / Expired or Inactive Token:* Returns `401 Unauthorized`.
+- **Postconditions:** Authenticated user accesses role-appropriate routes (`OFFICIAL` unlocks Authority Command Dashboard & status updates).
 
 #### UC-2: AI Road Damage Image Reporting & Geospatial Deduplication
-- **Primary Actor:** Citizen Reporter | **Secondary Actor:** External YOLO ML Service
-- **Preconditions:** Citizen selects a road image (JPEG/PNG/WebP, max 10 MB) and pins GPS coordinates on the Leaflet map.
-- **Main Flow:**
-  1. Frontend submits multipart form data to `POST /api/v1/reports/image`.
-  2. Backend validates file format/size, persists media to `/app/uploads`, and calls `MLClient.detect_image()` (`POST /detect`) with exponential backoff retries on `429`/`503`.
-  3. If 0 defects are found, backend returns `damage_detected: false`.
-  4. If defects are detected, `TicketService` computes Haversine distance against open tickets of the same primary class within **20 meters**.
-  5. If a duplicate exists, `report_count` increments, the new `TicketReport` attaches, and priority score recalculates; otherwise, a new `DamageTicket` (`RD-2026-XXXX`) is created.
-- **Postconditions:** Deduplicated ticket with severity score, bounding boxes, and priority level is saved and returned.
+- **Actors:** Citizen Reporter (Primary), External YOLO ML Service (Secondary)
+- **Trigger:** Citizen uploads a road photo, pins GPS coordinates on Leaflet map, selects Road Tier, and clicks **Submit & Analyze Damage**.
+- **Preconditions:** Image is JPEG/PNG/WebP and ≤ 10 MB; latitude ∈ [-90, 90], longitude ∈ [-180, 180].
+- **Main Success Scenario:**
+  1. Frontend sends multipart `POST /api/v1/reports/image` to FastAPI backend.
+  2. `TicketService.validate_and_save_image()` validates MIME type/size and saves media to `/app/uploads`.
+  3. `MLClient.detect_image()` posts image bytes to `https://d27aph0gu4g2ie.cloudfront.net/detect` (retrying on `429`/`503` with exponential backoff: `1s, 2s, 4s, 6s`).
+  4. YOLO returns bounding boxes, damage codes (`D00`–`D40`), confidence, and severity scores.
+  5. `TicketService.find_duplicate_ticket()` computes Haversine distance against all non-resolved tickets of the same primary damage class within **20 meters**.
+  6. If a match exists, `report_count` increments, a new `TicketReport` attaches, and `priority_score` recalculates; otherwise a new `DamageTicket` (`RD-2026-XXXX`) is inserted.
+- **Alternative & Exception Flows:**
+  - *No Damage Detected (`count == 0`):* Returns `200 OK` with `damage_detected: false` (no spam ticket created).
+  - *Unsupported Format / Oversized Image:* Returns `415` / `413`.
+- **Postconditions:** Deduplicated, prioritized ticket is persisted in Neon PostgreSQL and rendered with annotated bounding boxes.
 
 #### UC-3: Automated Multi-Frame Video Inspection & Class-Grouped Ticket Generation
-- **Primary Actor:** Citizen / Survey Operator | **Secondary Actor:** External YOLO ML Service
-- **Preconditions:** User uploads a road video (MP4/MOV/AVI/MKV, max 50 MB), sets `frame_stride` (default `2`), and pins corridor GPS coordinates.
-- **Main Flow:**
-  1. Frontend submits video to `POST /api/v1/reports/video`.
-  2. `MLClient.detect_video()` forwards the clip to the ML service; on `HTTP 409` (async-only ML server), it automatically submits to `POST /detect/video/jobs` (`202 Accepted`) and polls `GET /detect/video/jobs/{job_id}` until `status == "completed"`.
-  3. Backend groups all tracked detections by damage class (`D00`, `D10`, `D20`, `D40`) so one video creates/updates **at most 1 ticket per unique damage class** (zero duplicate rows).
-  4. Backend persists/updates tickets in Neon PostgreSQL and returns frame stats, duplication ratio, severity breakdown, and unique ticket list.
-- **Postconditions:** Video inspection summary and clean class-grouped tickets are displayed in the UI.
+- **Actors:** Citizen / Road Survey Operator (Primary), External YOLO ML Service (Secondary)
+- **Trigger:** User selects **Video Inspection**, uploads an MP4/MOV/AVI/MKV clip (≤ 50 MB), configures `frame_stride` (1–10, default `2`), pins corridor GPS, and clicks **Upload & Process Video**.
+- **Main Success Scenario:**
+  1. Frontend posts multipart video to `POST /api/v1/reports/video` (allowed up to 60 MB by Ingress-NGINX).
+  2. `MLClient.detect_video()` forwards the clip to `/detect/video`; upon receiving `409 Conflict` (async-only ML server), it automatically calls `POST /detect/video/jobs` (`202 Accepted`) and polls `GET /detect/video/jobs/{job_id}` every `2.5s` until `status == "completed"`.
+  3. Backend groups all tracked detections (`tracks[]`) by damage class (`D00`, `D10`, `D20`, `D40`), selecting the highest-severity detection per class and preserving all class detections in `detections_json`.
+  4. For each unique damage class, backend runs geospatial deduplication (`< 20m`) once at `(latitude, longitude)` — creating or updating **at most 1 ticket per class** (e.g., 104 raw tracked detections across Potholes and Transverse Cracks cleanly consolidate into **2 unique tickets**).
+- **Alternative & Exception Flows:**
+  - *ML Service Busy (`429`):* Automatic retry with exponential backoff.
+  - *Video Job Timeout (>240s):* Returns `504 Gateway Timeout` with clear error message.
+- **Postconditions:** Frame statistics, duplication ratio, class/severity totals, and unique deduplicated tickets are returned to the UI.
 
-#### UC-4: Citizen Live Ticket Tracking & Authority GIS Dashboard / Corridor Bundling
-- **Primary Actors:** Citizen, Municipal Official
-- **Main Flow:**
-  1. Citizens enter a ticket code (e.g., `RD-2026-0002`) in **Track My Report** (`GET /api/v1/tickets/{code}`) to view live status, priority score, and inspection imagery.
-  2. Municipal Officials open the **Authority Dashboard** to inspect the interactive Leaflet City Defect Map, Recharts severity/status/damage-type analytics (`/api/v1/analytics/*`), and sorted repair priority queue.
-  3. Officials query `GET /api/v1/tickets/{id}/nearby-bundle` to group nearby open tickets along the same corridor into a single efficient work order.
-- **Postconditions:** Maintenance crews dispatch based on data-driven priority scores and geographic bundles.
+#### UC-4: Citizen Live Ticket Tracking & Authority GIS Prioritization
+- **Actors:** Citizen Reporter, Municipal Official
+- **Main Success Scenario:**
+  1. Citizen opens **Track My Report**, enters a Ticket Code (e.g., `RD-2026-0008`), and queries `GET /api/v1/tickets/{code}` to inspect live status, priority score, report count, and imagery.
+  2. Official opens **Authority Dashboard**, fetching `GET /api/v1/tickets/` (paginated/filtered), `GET /api/v1/analytics/summary`, severity/status/damage-type distributions, and plotting defects on the interactive Leaflet City Defect Map.
+  3. Official inspects **Nearby Corridor Work-Order Bundle** (`GET /api/v1/tickets/{id}/nearby-bundle`) to dispatch one crew to repair multiple clustered defects along the same road segment.
+- **Postconditions:** Transparent public tracking for citizens and optimized maintenance dispatch for municipal engineers.
 
 #### UC-5: AI Proof-of-Repair Verification & Automated Cloud CI/CD Observability
-- **Primary Actors:** Municipal Official, DevOps Engineer
-- **Main Flow:**
-  1. After road repair, an Official submits a post-repair photo via `PATCH /api/v1/tickets/{id}/status` (RBAC-protected, `OFFICIAL` only) or `POST /api/v1/tickets/{id}/resolve`.
-  2. Backend sends the after-repair photo to YOLO ML: if `0` defects remain, ticket transitions to `RESOLVED`; if defects persist, it is flagged `NEEDS_REVIEW`.
-  3. Simultaneously, DevOps engineers monitor live cluster/app/Jenkins health via Grafana (`https://d7wo3mfkaafg6.cloudfront.net/grafana`), Headlamp (`/k8s/`), and Jenkins (`18.143.139.31:8080`), with automatic rollback on failed deployments.
-- **Postconditions:** Repair quality is verified by AI, and infrastructure health is continuously monitored with alerting.
+- **Actors:** Municipal Official, DevOps Engineer
+- **Main Success Scenario:**
+  1. Official uploads a post-repair road photograph via `PATCH /api/v1/tickets/{id}/status` (Bearer JWT, `OFFICIAL` role required) or `POST /api/v1/tickets/{id}/resolve`.
+  2. Backend invokes YOLO `detect_image()` on the after-repair photo: if `count == 0`, status updates to `RESOLVED` with `repaired_at` timestamp; if residual damage is still detected (`count > 0`), status transitions to `NEEDS_REVIEW`.
+  3. For continuous operations, DevOps pushes code to GitHub → Jenkins executes all 13 CI/CD stages → deploys to Kubernetes → Prometheus/Grafana monitor infrastructure, cluster, Jenkins, and FastAPI `/metrics` with 9 automated Alertmanager rules.
+- **Postconditions:** Objective AI verification prevents false repair sign-offs, and automated CI/CD + observability guarantee continuous reliability.
 
 ---
 
-## 4. UML Class Diagram
+## 5. Data Model, Mathematical Algorithms & UML Class Diagram
 
-The class diagram below models the actual SQLAlchemy ORM entities, service layer classes, and ML integration components implemented in `backend/app/`.
+### 5.1 Relational Database Schema (Neon PostgreSQL)
+
+```mermaid
+erDiagram
+    USERS {
+        int id PK
+        varchar full_name
+        varchar email UK
+        varchar hashed_password
+        varchar role "CITIZEN | OFFICIAL"
+        varchar department
+        boolean is_active
+        timestamp created_at
+    }
+
+    DAMAGE_TICKETS {
+        int id PK
+        varchar ticket_code UK "RD-2026-XXXX"
+        varchar primary_class_code "D00 | D10 | D20 | D40"
+        varchar primary_class_name
+        varchar severity_level "Low | Medium | High | Critical"
+        float priority_score "0.0 to 100.0"
+        float latitude
+        float longitude
+        varchar road_name
+        varchar road_tier "highway | main_road | residential"
+        varchar status "PENDING | IN_PROGRESS | NEEDS_REVIEW | RESOLVED"
+        int report_count
+        varchar before_image_url
+        varchar after_image_url
+        json detections_json
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    TICKET_REPORTS {
+        int id PK
+        int ticket_id FK
+        varchar source_type "CITIZEN | CCTV"
+        varchar image_url
+        varchar reporter_name
+        timestamp created_at
+    }
+
+    DAMAGE_TICKETS ||--o{ TICKET_REPORTS : "has_evidence"
+```
+
+### 5.2 Core Algorithmic Formulas
+
+1. **YOLO Damage Severity Score (0.0 – 1.0):**
+   - Class type factors: `D00 Longitudinal Crack = 0.35`, `D10 Transverse Crack = 0.45`, `D20 Alligator Crack = 0.75`, `D40 Pothole = 1.00`.
+   - Formula: `severity_score = 0.40 * sqrt(clamp(relative_area / 0.15, 0, 1)) + 0.30 * type_factor + 0.30 * confidence`.
+2. **Maintenance Priority Score (0.0 – 100.0):**
+   - `priority_score = min(100.0, (highest_severity * 70.0) + road_tier_weight + min(15.0, (report_count - 1) * 5.0))`
+   - Road tier weights: `highway = +20.0`, `main_road = +10.0`, `residential = +0.0`.
+   - Resulting severity buckets: `> 80 → Critical`, `60–80 → High`, `35–60 → Medium`, `< 35 → Low`.
+3. **Geospatial Deduplication (Haversine Distance):**
+   - Computes great-circle distance $d$ in meters between incoming `(lat, lon)` and every open ticket of the same `primary_class_code`; merges automatically if $d < 20.0\text{ m}$.
+
+### 5.3 UML Class Diagram
 
 ```mermaid
 classDiagram
@@ -218,20 +330,21 @@ classDiagram
 
 ---
 
-## 5. UML Sequence Diagrams
+## 6. UML Sequence Diagrams
 
-### 5.1 Sequence Diagram 1 — Image Damage Report & Geospatial Deduplication
+### 6.1 Sequence 1 — Image Damage Report & Geospatial Deduplication
+Illustrates how a citizen's road photo flows through FastAPI validation, YOLO ML inference, Haversine deduplication, and Neon PostgreSQL persistence.
 
 ```mermaid
 sequenceDiagram
     actor Citizen
     participant UI as Next.js Frontend
-    participant API as FastAPI Backend (/reports/image)
+    participant API as FastAPI (/reports/image)
     participant SVC as TicketService
     participant ML as External YOLO ML API
     participant DB as Neon PostgreSQL
 
-    Citizen->>UI: Upload road photo + pin GPS + submit
+    Citizen->>UI: Upload photo + pin GPS + select road tier
     UI->>API: POST /api/v1/reports/image (multipart/form-data)
     API->>SVC: validate_and_save_image(file)
     SVC-->>API: saved path + file_bytes
@@ -254,13 +367,14 @@ sequenceDiagram
     UI-->>Citizen: Render annotated bounding boxes & ticket code
 ```
 
-### 5.2 Sequence Diagram 2 — Async Multi-Frame Video Inspection & Class Grouping
+### 6.2 Sequence 2 — Async Multi-Frame Video Inspection & Class Grouping
+Illustrates automatic `409 Conflict` detection, asynchronous job submission (`202 Accepted`), status polling, and class-grouped ticket creation.
 
 ```mermaid
 sequenceDiagram
     actor User as Citizen / Surveyor
     participant UI as Next.js Video Form
-    participant API as FastAPI Backend (/reports/video)
+    participant API as FastAPI (/reports/video)
     participant ML as External YOLO ML API
     participant DB as Neon PostgreSQL
 
@@ -282,7 +396,8 @@ sequenceDiagram
     UI-->>User: Display summary metrics & deduplicated tickets
 ```
 
-### 5.3 Sequence Diagram 3 — JWT Authentication & RBAC Proof-of-Repair
+### 6.3 Sequence 3 — JWT Authentication & RBAC AI Proof-of-Repair
+Demonstrates how RBAC prevents unauthorized status modifications while automating post-repair AI verification.
 
 ```mermaid
 sequenceDiagram
@@ -310,7 +425,8 @@ sequenceDiagram
     Tkt-->>UI: 200 OK {updated ticket}
 ```
 
-### 5.4 Sequence Diagram 4 — 13-Stage Automated Jenkins CI/CD & Rollback
+### 6.4 Sequence 4 — 13-Stage Jenkins CI/CD Pipeline & Automated Rollback
+Shows the fully automated push-to-production deployment workflow across GitHub, Jenkins, AWS ECR, and Kubernetes.
 
 ```mermaid
 sequenceDiagram
@@ -335,9 +451,28 @@ sequenceDiagram
 
 ---
 
-## 6. Deployment Diagram
+## 7. REST API Contract Summary
 
-The deployment diagram below depicts the exact live AWS 4-EC2 + CloudFront + Kubernetes + Neon PostgreSQL infrastructure provisioned with Terraform.
+| Method | Endpoint | Auth | Description |
+| --- | --- | --- | --- |
+| `POST` | `/api/v1/auth/register` | Public | Register new `CITIZEN` account (`bcrypt` + JWT) |
+| `POST` | `/api/v1/auth/login` | Public | Authenticate via JSON email/password → Bearer JWT |
+| `POST` | `/api/v1/auth/token` | Public | OAuth2 password flow login for Swagger Authorize |
+| `GET` | `/api/v1/auth/me` | Bearer JWT | Return current authenticated user profile |
+| `POST` | `/api/v1/reports/image` | Public | Upload road photo → YOLO detect → `<20m` dedup → ticket |
+| `POST` | `/api/v1/reports/video` | Public | Upload road video → async YOLO tracking → 1 ticket/class |
+| `GET` | `/api/v1/tickets/` | Public | Paginated, filterable list of all road damage tickets |
+| `GET` | `/api/v1/tickets/{id_or_code}` | Public | Lookup ticket by numeric ID or code (`RD-2026-XXXX`) |
+| `GET` | `/api/v1/tickets/{id}/nearby-bundle` | Public | Corridor work-order bundle of nearby open tickets |
+| `PATCH` | `/api/v1/tickets/{id}/status` | **OFFICIAL JWT** | Update ticket status + optional AI proof-of-repair |
+| `POST` | `/api/v1/tickets/{id}/resolve` | Public / Official | Dedicated AI proof-of-repair image verification |
+| `GET` | `/api/v1/analytics/summary` | Public | Citywide ticket totals, severity, status & damage breakdown |
+| `GET` | `/api/v1/health` | Public | Backend readiness, Neon DB status, and ML API health |
+| `GET` | `/metrics` | **Internal Only** | Prometheus HTTP latency, status codes & request counts |
+
+---
+
+## 8. Production Cloud Deployment Diagram & Infrastructure Design
 
 ```mermaid
 flowchart TB
@@ -392,10 +527,18 @@ flowchart TB
     MonComp -- "Private VPC Scrape" --> Jenkins
 ```
 
-### Live Infrastructure Verification Snapshots
-- **Jenkins CI/CD Pipeline (`roadwatch-cicd`):**
-  ![Jenkins CI/CD Pipeline](images/06-jenkins-cicd-pipeline.png)
-- **Self-Managed 3-Node Kubernetes Cluster (Headlamp UI):**
-  ![Headlamp Kubernetes Cluster Overview](images/07-kubernetes-headlamp-dashboard.png)
-- **Prometheus & Grafana Live Node Telemetry:**
-  ![Grafana Node Exporter Monitoring](images/08-grafana-monitoring-dashboard.jpg)
+### 8.1 Network Security & IAM Summary
+- **Private Kubernetes API (`:6443`):** Restricted exclusively to `roadwatch-jenkins-sg` and the administrator IP; completely unreachable from the public internet.
+- **Zero Static AWS Credentials:** `roadwatch-jenkins-role` (scoped ECR push) and `roadwatch-k8s-role` (scoped ECR read-only) authenticate automatically via EC2 IAM Instance Profiles.
+- **Cluster Internal Security:** Calico `NetworkPolicy` isolates `roadwatch-backend` and `roadwatch-frontend`; `jenkins-deployer` ServiceAccount is restricted strictly to the `roadwatch` namespace.
+
+### 8.2 Live Deployed Architecture Reference Snapshots
+
+![Jenkins CI/CD Pipeline](images/06-jenkins-cicd-pipeline.png)
+*Figure 1: Automated Jenkins CI/CD Pipeline (`roadwatch-cicd`) executing webhook-triggered builds and deployments.*
+
+![Headlamp Kubernetes Cluster Overview](images/07-kubernetes-headlamp-dashboard.png)
+*Figure 2: Live 3-node self-managed Kubernetes cluster (`Headlamp` at `/k8s/`) showing 3/3 Nodes Ready and 37/37 Pods Running.*
+
+![Grafana Node Exporter Monitoring](images/08-grafana-monitoring-dashboard.jpg)
+*Figure 3: Live Grafana monitoring dashboard (`/grafana`) displaying real-time EC2 CPU, load average, and memory metrics.*
