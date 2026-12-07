@@ -1,8 +1,15 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Eye, EyeOff, ScanSearch } from "lucide-react";
+import { Eye, EyeOff, Maximize2, ScanSearch } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 import type { DetectionItem } from "@/types/api";
 
@@ -12,6 +19,7 @@ export interface AnnotatedImageViewerProps {
   detections?: DetectionItem[];
   alt?: string;
   className?: string;
+  maxHeightClassName?: string;
 }
 
 function inferCanvasDimensions(detections: DetectionItem[]): {
@@ -115,6 +123,7 @@ export function AnnotatedImageViewer({
   detections = [],
   alt = "Road damage inspection image",
   className,
+  maxHeightClassName = "max-h-[52vh] sm:max-h-[460px]",
 }: AnnotatedImageViewerProps) {
   const imgRef = useRef<HTMLImageElement | null>(null);
   const [activeSrc, setActiveSrc] = useState<string>(
@@ -129,6 +138,7 @@ export function AnnotatedImageViewer({
     height: number;
   } | null>(null);
   const [showBoxes, setShowBoxes] = useState(true);
+  const [expanded, setExpanded] = useState(false);
 
   useEffect(() => {
     const initial = imageUrl || fallbackUrl || "";
@@ -171,71 +181,101 @@ export function AnnotatedImageViewer({
     }
   }
 
+  const canExpand = !allImagesFailed && Boolean(activeSrc);
+
   return (
     <div className={cn("space-y-2.5", className)}>
-      {validDetections.length > 0 && (
+      {(validDetections.length > 0 || canExpand) && (
         <div className="flex items-center justify-between gap-2">
           <span className="text-xs font-medium text-slate-600">
-            {validDetections.length}{" "}
-            {validDetections.length === 1 ? "defect" : "defects"} highlighted
+            {validDetections.length > 0
+              ? `${validDetections.length} ${
+                  validDetections.length === 1 ? "defect" : "defects"
+                } highlighted`
+              : "Inspection image"}
           </span>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => setShowBoxes((prev) => !prev)}
-            className="h-8 gap-1.5 bg-white text-xs"
-          >
-            {showBoxes ? (
-              <>
-                <EyeOff className="size-3.5" />
-                <span>Hide AI Boxes</span>
-              </>
-            ) : (
-              <>
-                <Eye className="size-3.5" />
-                <span>Show AI Boxes</span>
-              </>
+          <div className="flex items-center gap-2">
+            {validDetections.length > 0 && (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setShowBoxes((prev) => !prev)}
+                className="h-8 gap-1.5 bg-white text-xs"
+              >
+                {showBoxes ? (
+                  <>
+                    <EyeOff className="size-3.5" />
+                    <span>Hide AI Boxes</span>
+                  </>
+                ) : (
+                  <>
+                    <Eye className="size-3.5" />
+                    <span>Show AI Boxes</span>
+                  </>
+                )}
+              </Button>
             )}
-          </Button>
+            {canExpand && (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setExpanded(true)}
+                className="h-8 gap-1.5 bg-white text-xs"
+              >
+                <Maximize2 className="size-3.5" />
+                <span>Expand</span>
+              </Button>
+            )}
+          </div>
         </div>
       )}
 
-      <div className="relative overflow-hidden rounded-xl border border-slate-200 bg-slate-900">
+      <div
+        className={cn(
+          "relative overflow-hidden rounded-xl border border-slate-200",
+          allImagesFailed || !activeSrc
+            ? "w-full bg-slate-900"
+            : "mx-auto w-fit max-w-full bg-transparent",
+        )}
+      >
         {allImagesFailed || !activeSrc ? (
-          <div className="relative flex aspect-video w-full flex-col justify-between overflow-hidden bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900">
-            {/* Subtle asphalt inspection grid */}
-            <div
-              className="pointer-events-none absolute inset-0 opacity-20"
-              style={{
-                backgroundImage:
-                  "linear-gradient(to right, rgba(148,163,184,0.3) 1px, transparent 1px), linear-gradient(to bottom, rgba(148,163,184,0.3) 1px, transparent 1px)",
-                backgroundSize: "32px 32px",
-              }}
-            />
+          <div className="flex min-h-[240px] w-full flex-col overflow-hidden bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900">
+            <div className="relative aspect-video w-full overflow-hidden">
+              {/* Subtle asphalt inspection grid */}
+              <div
+                className="pointer-events-none absolute inset-0 opacity-20"
+                style={{
+                  backgroundImage:
+                    "linear-gradient(to right, rgba(148,163,184,0.3) 1px, transparent 1px), linear-gradient(to bottom, rgba(148,163,184,0.3) 1px, transparent 1px)",
+                  backgroundSize: "32px 32px",
+                }}
+              />
 
-            {/* Top badge */}
-            <div className="relative z-10 flex items-center justify-between px-3 py-2">
-              <span className="inline-flex items-center gap-1.5 rounded-md bg-slate-950/75 px-2 py-1 text-[11px] font-medium text-slate-200 ring-1 ring-white/10">
-                <ScanSearch className="size-3 text-emerald-400" />
-                <span>YOLO AI Detection Canvas</span>
-              </span>
-              <span className="font-mono text-[10px] text-slate-400">
-                {fallbackCanvasDims.width}×{fallbackCanvasDims.height}
-              </span>
+              {/* Top badge */}
+              <div className="relative z-10 flex items-center justify-between px-3 py-2">
+                <span className="inline-flex items-center gap-1.5 rounded-md bg-slate-950/75 px-2 py-1 text-[11px] font-medium text-slate-200 ring-1 ring-white/10">
+                  <ScanSearch className="size-3 text-emerald-400" />
+                  <span>YOLO AI Detection Canvas</span>
+                </span>
+                <span className="font-mono text-[10px] text-slate-400">
+                  {fallbackCanvasDims.width}×{fallbackCanvasDims.height}
+                </span>
+              </div>
+
+              {/* Render exact YOLO bounding boxes on dark asphalt canvas */}
+              {showBoxes && validDetections.length > 0 && (
+                <DetectionSvgOverlay
+                  detections={validDetections}
+                  width={fallbackCanvasDims.width}
+                  height={fallbackCanvasDims.height}
+                />
+              )}
             </div>
 
-            {/* Render exact YOLO bounding boxes on dark asphalt canvas */}
-            {showBoxes && validDetections.length > 0 && (
-              <DetectionSvgOverlay
-                detections={validDetections}
-                width={fallbackCanvasDims.width}
-                height={fallbackCanvasDims.height}
-              />
-            )}
-
-            {/* Detection summary pills at bottom */}
-            <div className="relative z-10 flex flex-wrap items-center gap-1.5 bg-slate-950/80 px-3 py-2 backdrop-blur-[1px]">
+            {/* Detection summary pills below canvas in normal flow */}
+            <div className="flex flex-wrap items-center gap-1.5 border-t border-white/10 bg-slate-950/90 px-3 py-2">
               {validDetections.length > 0 ? (
                 validDetections.map((det, idx) => (
                   <span
@@ -265,7 +305,7 @@ export function AnnotatedImageViewer({
             </div>
           </div>
         ) : (
-          <div className="relative w-full">
+          <div className="relative mx-auto w-fit max-w-full">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               ref={imgRef}
@@ -282,7 +322,7 @@ export function AnnotatedImageViewer({
                 }
               }}
               onError={handleImageError}
-              className="block h-auto w-full"
+              className={cn("block h-auto w-auto max-w-full", maxHeightClassName)}
             />
 
             {activeDims && showBoxes && validDetections.length > 0 && (
@@ -295,6 +335,68 @@ export function AnnotatedImageViewer({
           </div>
         )}
       </div>
+
+      {canExpand && (
+        <Dialog open={expanded} onOpenChange={setExpanded}>
+          <DialogContent className="max-w-[calc(100%-2rem)] sm:max-w-5xl">
+            <DialogHeader className="pr-8">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <DialogTitle className="text-base font-semibold text-foreground">
+                    {alt}
+                  </DialogTitle>
+                  <DialogDescription className="text-xs text-muted-foreground">
+                    {validDetections.length > 0
+                      ? `${validDetections.length} ${
+                          validDetections.length === 1 ? "defect" : "defects"
+                        } highlighted — full inspection view`
+                      : "Full inspection view"}
+                  </DialogDescription>
+                </div>
+                {validDetections.length > 0 && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setShowBoxes((prev) => !prev)}
+                    className="h-8 gap-1.5 bg-white text-xs"
+                  >
+                    {showBoxes ? (
+                      <>
+                        <EyeOff className="size-3.5" />
+                        <span>Hide AI Boxes</span>
+                      </>
+                    ) : (
+                      <>
+                        <Eye className="size-3.5" />
+                        <span>Show AI Boxes</span>
+                      </>
+                    )}
+                  </Button>
+                )}
+              </div>
+            </DialogHeader>
+
+            <div className="relative flex items-center justify-center overflow-hidden rounded-xl border border-slate-200 bg-slate-950/95">
+              <div className="relative mx-auto w-fit max-w-full">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={activeSrc}
+                  alt={alt}
+                  className="block h-auto max-h-[78vh] w-auto max-w-full"
+                />
+                {activeDims && showBoxes && validDetections.length > 0 && (
+                  <DetectionSvgOverlay
+                    detections={validDetections}
+                    width={activeDims.width}
+                    height={activeDims.height}
+                  />
+                )}
+              </div>
+            </div>
+          </DialogContent>
+        </Dialog>
+      )}
     </div>
   );
 }

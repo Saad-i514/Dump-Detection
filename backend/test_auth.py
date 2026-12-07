@@ -7,6 +7,7 @@ Comprehensive Authentication & Authorization Test Suite:
 - GET /api/v1/auth/me with valid, missing, invalid, expired, and inactive-user tokens
 - get_optional_user dependency behavior
 - Role-based protection on PATCH /api/v1/tickets/{ticket_id}/status
+- Admin-only official creation on POST /api/v1/auth/officials
 - Public routes remain accessible without auth
 """
 import asyncio
@@ -68,7 +69,8 @@ async def run_auth_tests():
     unique_suffix = uuid.uuid4().hex[:8]
     test_email = f"test.citizen.{unique_suffix}@example.com"
     inactive_email = f"inactive.{unique_suffix}@example.com"
-    created_emails = [test_email, inactive_email]
+    new_official_email = f"test.official.{unique_suffix}@rda.gov.pk"
+    created_emails = [test_email, inactive_email, new_official_email]
 
     try:
         async with httpx.AsyncClient(
@@ -285,7 +287,45 @@ async def run_auth_tests():
                 headers={"Authorization": f"Bearer {official_token}"},
                 json={"status": original_status},
             )
-            print("  RBAC verified: unauthenticated=401, citizen=403, official=200.")
+
+            # Verify RBAC on remaining ticket mutation routes (401 without token, 403 for citizen)
+            assert (await client.patch(f"/api/v1/tickets/{target_id}", json={"repair_notes": "x"})).status_code == 401
+            assert (
+                await client.patch(
+                    f"/api/v1/tickets/{target_id}",
+                    headers={"Authorization": f"Bearer {citizen_token}"},
+                    json={"repair_notes": "x"},
+                )
+            ).status_code == 403
+            assert (await client.patch(f"/api/v1/tickets/{target_id}/priority", json={"priority": "HIGH"})).status_code == 401
+            assert (
+                await client.patch(
+                    f"/api/v1/tickets/{target_id}/priority",
+                    headers={"Authorization": f"Bearer {citizen_token}"},
+                    json={"priority": "HIGH"},
+                )
+            ).status_code == 403
+            assert (
+                await client.post(
+                    f"/api/v1/tickets/{target_id}/resolve",
+                    files={"after_image": ("repaired.jpg", _make_clean_jpg(), "image/jpeg")},
+                )
+            ).status_code == 401
+            assert (
+                await client.post(
+                    f"/api/v1/tickets/{target_id}/resolve",
+                    headers={"Authorization": f"Bearer {citizen_token}"},
+                    files={"after_image": ("repaired.jpg", _make_clean_jpg(), "image/jpeg")},
+                )
+            ).status_code == 403
+            assert (await client.delete(f"/api/v1/tickets/{target_id}")).status_code == 401
+            assert (
+                await client.delete(
+                    f"/api/v1/tickets/{target_id}",
+                    headers={"Authorization": f"Bearer {citizen_token}"},
+                )
+            ).status_code == 403
+            print("  RBAC verified on all ticket mutation routes: unauthenticated=401, citizen=403, official=200.")
 
             # 7. Public routes still work without authentication
             print("\n[7/8] Testing public GET routes & POST /api/v1/reports/image...")
@@ -304,14 +344,82 @@ async def run_auth_tests():
                 assert pub_rep.json()["damage_detected"] is False
             print("  All public routes verified accessible without auth.")
 
-            # 8. OpenAPI security schema verification
-            print("\n[8/8] Verifying OpenAPI schema includes /api/v1/auth/* and OAuth2...")
+            # 8. Admin-only OFFICIAL creation (POST /api/v1/auth/officials)
+            print("\n[8/9] Testing POST /api/v1/auth/officials (admin-only official creation)...")
+            new_official_password = "OfficialPass@123"
+            new_official_payload = {
+                "full_name": "Inspector Bilal",
+                "email": new_official_email,
+                "password": new_official_password,
+                "department": "CDA Islamabad",
+            }
+
+            # No token -> 401
+            off_unauth = await client.post(
+                "/api/v1/auth/officials",
+                json=new_official_payload,
+            )
+            assert off_unauth.status_code == 401, f"Expected 401 without token, got {off_unauth.status_code}"
+
+            # Citizen token -> 403
+            off_cit = await client.post(
+                "/api/v1/auth/officials",
+                headers={"Authorization": f"Bearer {citizen_token}"},
+                json=new_official_payload,
+            )
+            assert off_cit.status_code == 403, f"Expected 403 for citizen, got {off_cit.status_code}"
+
+            # Official token -> 201
+            off_create = await client.post(
+                "/api/v1/auth/officials",
+                headers={"Authorization": f"Bearer {official_token}"},
+                json=new_official_payload,
+            )
+            assert off_create.status_code == 201, f"Official creation failed: {off_create.text}"
+            created_off = off_create.json()
+            assert created_off["email"] == new_official_email
+            assert created_off["full_name"] == "Inspector Bilal"
+            assert created_off["role"] == "OFFICIAL"
+            assert created_off["department"] == "CDA Islamabad"
+            assert created_off["is_active"] is True
+            assert "password" not in created_off
+            assert "hashed_password" not in created_off
+            assert new_official_password not in off_create.text
+
+            # New official can log in and gets role OFFICIAL
+            new_off_login = await client.post(
+                "/api/v1/auth/login",
+                json={"email": new_official_email, "password": new_official_password},
+            )
+            assert new_off_login.status_code == 200, f"New official login failed: {new_off_login.text}"
+            new_off_login_data = new_off_login.json()
+            assert new_off_login_data["user"]["role"] == "OFFICIAL"
+            assert new_off_login_data["user"]["email"] == new_official_email
+            assert "password" not in new_off_login_data["user"]
+            assert "hashed_password" not in new_off_login_data["user"]
+
+            # Duplicate email -> 409
+            off_dup = await client.post(
+                "/api/v1/auth/officials",
+                headers={"Authorization": f"Bearer {official_token}"},
+                json={
+                    "full_name": "Inspector Duplicate",
+                    "email": new_official_email.upper(),
+                    "password": new_official_password,
+                },
+            )
+            assert off_dup.status_code == 409, f"Expected 409 duplicate, got {off_dup.status_code}: {off_dup.text}"
+            print("  POST /api/v1/auth/officials verified (401/403/201, login, 409 duplicate, no password leak).")
+
+            # 9. OpenAPI security schema verification
+            print("\n[9/9] Verifying OpenAPI schema includes /api/v1/auth/* and OAuth2...")
             openapi = (await client.get("/openapi.json")).json()
             paths = openapi["paths"]
             assert "/api/v1/auth/register" in paths
             assert "/api/v1/auth/login" in paths
             assert "/api/v1/auth/token" in paths
             assert "/api/v1/auth/me" in paths
+            assert "/api/v1/auth/officials" in paths
             assert "OAuth2PasswordBearer" in openapi["components"]["securitySchemes"]
             print("  OpenAPI auth routes and OAuth2PasswordBearer scheme verified.")
     finally:

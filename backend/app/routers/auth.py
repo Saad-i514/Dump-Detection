@@ -9,10 +9,12 @@ from app.core.security import (
     create_access_token,
     get_current_user,
     hash_password,
+    require_official,
     verify_password,
 )
 from app.models.user import User, UserRole
 from app.schemas.auth import (
+    CreateOfficialRequest,
     LoginRequest,
     RegisterRequest,
     TokenResponse,
@@ -154,3 +156,51 @@ async def read_current_user(
     current_user: User = Depends(get_current_user),
 ) -> UserResponse:
     return UserResponse.model_validate(current_user)
+
+
+@router.post(
+    "/officials",
+    response_model=UserResponse,
+    status_code=status.HTTP_201_CREATED,
+    summary="Create an Official Account (Admin Only)",
+    description=(
+        "Protected endpoint allowing an existing OFFICIAL user to provision a new OFFICIAL account "
+        "with a bcrypt-hashed password. Returns only the created user's public profile fields."
+    ),
+)
+async def create_official_user(
+    payload: CreateOfficialRequest,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_official),
+) -> UserResponse:
+    existing = await db.execute(select(User.id).where(User.email == payload.email))
+    if existing.scalar_one_or_none() is not None:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="An account with this email already exists.",
+        )
+
+    new_official = User(
+        full_name=payload.full_name,
+        email=payload.email,
+        hashed_password=hash_password(payload.password),
+        role=UserRole.OFFICIAL.value,
+        department=payload.department,
+        is_active=True,
+    )
+    db.add(new_official)
+    try:
+        await db.commit()
+    except IntegrityError:
+        await db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="An account with this email already exists.",
+        )
+
+    await db.refresh(new_official)
+    logger.info(
+        f"Official {current_user.email} created new official account: "
+        f"{new_official.email} (ID={new_official.id})"
+    )
+    return UserResponse.model_validate(new_official)

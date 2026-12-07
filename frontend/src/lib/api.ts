@@ -7,6 +7,7 @@ import type {
   ImageReportResultResponse,
   LoginRequest,
   NearbyBundleResponse,
+  OfficialCreateRequest,
   ProofOfRepairVerificationResponse,
   RegisterRequest,
   TicketListParams,
@@ -318,6 +319,18 @@ export async function register(
 export async function getCurrentUser(): Promise<AuthUser> {
   return request<AuthUser>("/api/v1/auth/me", {
     method: "GET",
+  });
+}
+
+export async function createOfficial(
+  payload: OfficialCreateRequest,
+): Promise<AuthUser> {
+  return request<AuthUser>("/api/v1/auth/officials", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(payload),
   });
 }
 

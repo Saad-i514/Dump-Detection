@@ -431,6 +431,15 @@ uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers 4
 
 ## 📡 API Reference & Example Requests
 
+### Authentication & Official Account Provisioning
+
+#### Create Official Account (Admin Only)
+- **Endpoint**: `POST /api/v1/auth/officials`
+- **Auth**: Requires an existing `OFFICIAL` Bearer JWT token (`401` if unauthenticated, `403` for `CITIZEN` accounts).
+- **Body**: `full_name`, `email`, `password` (6–72 chars), and optional `department`. Returns `201 Created` with the new official's public profile fields (`409 Conflict` on duplicate email). Public `POST /api/v1/auth/register` remains restricted to `CITIZEN` accounts.
+
+---
+
 ### Reports & ML Detection
 
 #### 1. Submit Road Image Report

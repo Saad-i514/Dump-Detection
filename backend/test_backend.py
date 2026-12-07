@@ -12,9 +12,12 @@ import math
 import sys
 import httpx
 from PIL import Image, ImageDraw
-from app.core.database import close_db, init_db
+from sqlalchemy import select
+from app.core.database import AsyncSessionLocal, close_db, init_db
+from app.core.security import create_access_token
 from app.main import app
 from app.models.ticket import DamageTicket, TicketReport, TicketStatus, SeverityLevel, RoadTier
+from app.models.user import User, UserRole
 from app.services.ticket_service import TicketService, haversine_distance
 
 
@@ -151,10 +154,22 @@ async def run_tests():
         assert first_bundle["ticket"]["id"] == t3_id
 
         print("\n[5/5] Testing AI Proof-of-Repair Verification...")
+        # Issue a short-lived JWT for the seeded OFFICIAL user (no hardcoded credentials)
+        async with AsyncSessionLocal() as db:
+            official = (
+                await db.execute(select(User).where(User.role == UserRole.OFFICIAL.value))
+            ).scalars().first()
+        assert official is not None, "Expected a seeded OFFICIAL user"
+        official_token = create_access_token(
+            data={"sub": str(official.id), "email": official.email, "role": official.role}
+        )
+        official_headers = {"Authorization": f"Bearer {official_token}"}
+
         # 5a. Submit after_image (clean surface without D40/D20)
         clean_after_img = make_sample_image(draw_pothole=False)
         repair_res = await client.post(
             f"/api/v1/tickets/{t1_id}/resolve",
+            headers=official_headers,
             files={"after_image": ("after_repair_clean.jpg", clean_after_img, "image/jpeg")},
         )
         assert repair_res.status_code == 200, f"Resolve failed: {repair_res.text}"
@@ -170,8 +185,8 @@ async def run_tests():
         assert check_t1.json()["after_image_url"] is not None
 
         # Clean up created tickets
-        await client.delete(f"/api/v1/tickets/{t1_id}")
-        await client.delete(f"/api/v1/tickets/{t3_id}")
+        await client.delete(f"/api/v1/tickets/{t1_id}", headers=official_headers)
+        await client.delete(f"/api/v1/tickets/{t3_id}", headers=official_headers)
 
     await close_db()
     print("\n" + "=" * 65)

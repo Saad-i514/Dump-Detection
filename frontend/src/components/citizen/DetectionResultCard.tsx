@@ -69,12 +69,12 @@ export function DetectionResultCard({
         </CardHeader>
         <CardContent className="space-y-5">
           {localPreviewUrl && (
-            <div className="max-w-xl overflow-hidden rounded-xl border border-slate-200 bg-slate-100">
+            <div className="flex items-center justify-center overflow-hidden rounded-xl border border-slate-200 bg-slate-950/95">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={localPreviewUrl}
                 alt="Uploaded road photo"
-                className="block h-auto w-full"
+                className="mx-auto block h-auto max-h-[460px] w-auto max-w-full object-contain"
               />
             </div>
           )}
@@ -246,7 +246,7 @@ export function DetectionResultCard({
             </div>
           </dl>
 
-          <div className="flex flex-col gap-2.5 pt-1 sm:flex-row sm:items-center">
+          <div className="flex flex-col gap-2.5 pt-1 sm:flex-row sm:flex-wrap sm:items-center">
             <Button
               type="button"
               size="lg"
