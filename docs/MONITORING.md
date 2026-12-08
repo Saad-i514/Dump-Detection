@@ -26,8 +26,17 @@ flowchart LR
 ### Persistent Storage (Survives Pod & Node Restarts)
 All stateful monitoring components are backed by `local-path` PersistentVolumeClaims so historical metrics, alert silences, and Grafana dashboards persist across restarts:
 - **Prometheus TSDB:** `5Gi` PVC (`retention: 7d`)
-- **Grafana Database & Plugins:** `2Gi` PVC (plus sidecar auto-discovery of ConfigMaps labeled `grafana_dashboard: "1"`)
+- **Grafana Database & Plugins:** `2Gi` PVC (plus sidecar auto-discovery of ConfigMaps labeled `grafana_dashboard: "1"` and `grafana_datasource: "1"`)
 - **Alertmanager State:** `1Gi` PVC
+- **Grafana Loki Log Store:** `5Gi` PVC (`SingleBinary` mode, `retention_period: 168h` / 7 days, `ClusterIP` only — never exposed publicly), fed by **Promtail** `DaemonSet` across all 3 Kubernetes nodes (`control-plane`, `worker-1`, `worker-2`) collecting logs from all 9 namespaces (`roadwatch`, `ingress-nginx`, `monitoring`, `kubernetes-dashboard`, `kube-system`, `calico-*`)
+
+### Centralized Log Aggregation (Grafana Loki + Promtail)
+- **Live Logs Dashboard:** `https://d7wo3mfkaafg6.cloudfront.net/grafana/d/roadwatch-loki-logs/roadwatch-centralized-logs-loki`
+- **Ad-hoc LogQL Exploration:** Open **Grafana → Explore → Loki** and query any pod or namespace, e.g.:
+  - `{namespace="roadwatch", app="roadwatch-backend"}`
+  - `{namespace="roadwatch"} |~ "(?i)error|exception|traceback"`
+  - `{namespace="ingress-nginx"} |= " 50"`
+- **Why Loki + Promtail (and Why Not ELK / Elasticsearch)?** Loki indexes only Kubernetes metadata labels (namespace, pod, app) instead of full-text log bodies, using **~5–10× less RAM** than Elasticsearch/Kibana while integrating natively with Grafana alongside Prometheus metrics.
 
 ### Why `kube-prometheus-stack` (and Why Not Alternatives)?
 | Component | Purpose | Why We Used It | Why Not Alternatives? |
