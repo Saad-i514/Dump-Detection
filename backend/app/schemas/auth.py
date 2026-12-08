@@ -13,15 +13,11 @@ def _validate_and_normalize_email(value: str) -> str:
     return cleaned
 
 
-class RegisterRequest(BaseModel):
+class CreateOfficialRequest(BaseModel):
     full_name: str = Field(..., min_length=2, max_length=255, description="Full name of the user")
     email: str = Field(..., max_length=255, description="Unique user email address")
     password: str = Field(..., min_length=6, max_length=72, description="Account password (6-72 characters)")
     department: Optional[str] = Field(default=None, max_length=255, description="Optional department name")
-    role: Optional[str] = Field(
-        default=None,
-        description="Requested role (public registration only allows CITIZEN)",
-    )
 
     @field_validator("full_name")
     @classmethod
@@ -50,6 +46,13 @@ class RegisterRequest(BaseModel):
             return None
         cleaned = v.strip()
         return cleaned or None
+
+
+class RegisterRequest(CreateOfficialRequest):
+    role: Optional[str] = Field(
+        default=None,
+        description="Requested role (public registration only allows CITIZEN)",
+    )
 
 
 class LoginRequest(BaseModel):

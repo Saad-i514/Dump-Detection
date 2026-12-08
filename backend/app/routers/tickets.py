@@ -200,12 +200,13 @@ async def get_ticket(
     "/{ticket_id}",
     response_model=TicketResponse,
     summary="Update Ticket Details",
-    description="Update operational details, assignee, estimated repair cost, or road name.",
+    description="Update operational details, assignee, estimated repair cost, or road name (OFFICIAL role required).",
 )
 async def update_ticket(
     ticket_id: int,
     body: TicketUpdate,
     db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_official),
 ) -> TicketResponse:
     ticket = await ticket_service.update_ticket(db, ticket_id, body)
     return TicketResponse.model_validate(ticket)
@@ -215,12 +216,13 @@ async def update_ticket(
     "/{ticket_id}/priority",
     response_model=TicketResponse,
     summary="Update Ticket Repair Priority",
-    description="Manually override or adjust repair priority (LOW, MEDIUM, HIGH, CRITICAL).",
+    description="Manually override or adjust repair priority (LOW, MEDIUM, HIGH, CRITICAL) (OFFICIAL role required).",
 )
 async def update_ticket_priority(
     ticket_id: int,
     body: TicketPriorityUpdate,
     db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_official),
 ) -> TicketResponse:
     update_data = TicketUpdate(
         priority=body.priority,
@@ -234,12 +236,13 @@ async def update_ticket_priority(
     "/{ticket_id}/resolve",
     response_model=ProofOfRepairVerificationResponse,
     summary="Dedicated AI Proof-of-Repair Verification Endpoint",
-    description="Upload post-repair image to verify resolution via YOLO ML detection.",
+    description="Upload post-repair image to verify resolution via YOLO ML detection (OFFICIAL role required).",
 )
 async def resolve_ticket_proof(
     ticket_id: int,
     after_image: UploadFile = File(..., description="Post-repair verification image"),
     db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_official),
 ) -> ProofOfRepairVerificationResponse:
     return await ticket_service.verify_proof_of_repair(
         db=db,
@@ -252,10 +255,11 @@ async def resolve_ticket_proof(
     "/{ticket_id}",
     status_code=status.HTTP_200_OK,
     summary="Delete Ticket",
-    description="Permanently remove a ticket and clean up stored images.",
+    description="Permanently remove a ticket and clean up stored images (OFFICIAL role required).",
 )
 async def delete_ticket(
     ticket_id: int,
     db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_official),
 ) -> Dict[str, Any]:
     return await ticket_service.delete_ticket(db, ticket_id)

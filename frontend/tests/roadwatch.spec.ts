@@ -96,8 +96,10 @@ async function deleteTicketByCodeIfPresent(ticketCode: string): Promise<void> {
   if (!res.ok) return;
   const ticket = (await res.json()) as { id?: number };
   if (typeof ticket.id === "number") {
+    const session = await getOfficialSession();
     await fetch(`${BACKEND_BASE_URL}/api/v1/tickets/${ticket.id}`, {
       method: "DELETE",
+      headers: { Authorization: `Bearer ${session.token}` },
     });
   }
 }
@@ -214,6 +216,16 @@ test.describe.serial("RoadWatch Live End-to-End Suite", () => {
     await expect(
       page.getByText("Total Tickets", { exact: true }),
     ).toBeVisible({ timeout: 20_000 });
+    const chartsSection = page.locator(
+      'section[aria-label="Defect distribution charts"]',
+    );
+    await expect(chartsSection).toBeVisible({ timeout: 15_000 });
+    const showChartsButton = chartsSection.getByRole("button", {
+      name: /Show Charts/i,
+    });
+    if (await showChartsButton.isVisible()) {
+      await showChartsButton.click();
+    }
     await expect(
       page.locator(".recharts-responsive-container").first(),
     ).toBeVisible({ timeout: 15_000 });

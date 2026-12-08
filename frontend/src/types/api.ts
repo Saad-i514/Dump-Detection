@@ -37,6 +37,13 @@ export interface RegisterRequest {
   role?: string | null;
 }
 
+export interface OfficialCreateRequest {
+  full_name: string;
+  email: string;
+  password: string;
+  department?: string | null;
+}
+
 export interface TokenResponse {
   access_token: string;
   token_type?: string;

@@ -554,7 +554,7 @@ export function TicketDetailDrawer({
           className="w-full gap-0 overflow-y-auto bg-slate-50 p-0 sm:max-w-xl md:max-w-2xl"
         >
           {activeTicket && (
-            <div className="flex flex-col">
+            <div className="flex min-w-0 flex-col">
               {/* 1. Drawer Header */}
               <SheetHeader className="sticky top-0 z-10 border-b border-slate-200 bg-white px-5 py-4 pr-12">
                 <div className="flex flex-wrap items-center gap-2">
@@ -598,7 +598,7 @@ export function TicketDetailDrawer({
                 </SheetDescription>
               </SheetHeader>
 
-              <div className="space-y-6 p-5">
+              <div className="min-w-0 space-y-6 p-5">
                 {/* 2. AI Detection Visuals & Before/After Media */}
                 <section className="space-y-3 rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
                   <div className="flex items-center justify-between gap-2">
@@ -652,22 +652,22 @@ export function TicketDetailDrawer({
                     </div>
                   ) : activeTicket.reports &&
                     activeTicket.reports.length > 0 ? (
-                    <ul className="divide-y divide-slate-100 rounded-lg border border-slate-200">
+                    <ul className="divide-y divide-slate-100 overflow-hidden rounded-lg border border-slate-200">
                       {activeTicket.reports.map((report) => {
                         const isCctv =
                           report.source_type.toUpperCase() === "CCTV";
                         return (
                           <li
                             key={report.id}
-                            className="flex flex-col gap-1.5 px-3.5 py-2.5 sm:flex-row sm:items-center sm:justify-between"
+                            className="flex min-w-0 flex-col gap-1.5 px-3.5 py-2.5 sm:flex-row sm:items-center sm:justify-between"
                           >
-                            <div className="flex items-center gap-2">
+                            <div className="flex min-w-0 flex-1 items-center gap-2">
                               <Badge
                                 variant="outline"
                                 className={
                                   isCctv
-                                    ? "gap-1 border-indigo-200 bg-indigo-50 text-[10px] text-indigo-800"
-                                    : "gap-1 border-blue-200 bg-blue-50 text-[10px] text-blue-800"
+                                    ? "shrink-0 gap-1 border-indigo-200 bg-indigo-50 text-[10px] text-indigo-800"
+                                    : "shrink-0 gap-1 border-blue-200 bg-blue-50 text-[10px] text-blue-800"
                                 }
                               >
                                 {isCctv ? (
@@ -677,11 +677,14 @@ export function TicketDetailDrawer({
                                 )}
                                 <span>{report.source_type}</span>
                               </Badge>
-                              <span className="text-xs font-medium text-slate-900">
+                              <span
+                                title={report.reporter_name || "Anonymous"}
+                                className="min-w-0 truncate text-xs font-medium text-slate-900"
+                              >
                                 {report.reporter_name || "Anonymous"}
                               </span>
                             </div>
-                            <span className="flex items-center gap-1 text-[11px] text-slate-500">
+                            <span className="flex shrink-0 items-center gap-1 whitespace-nowrap text-[11px] text-slate-500">
                               <CalendarClock className="size-3" />
                               {formatTimestamp(report.created_at)}
                             </span>
@@ -840,11 +843,11 @@ export function TicketDetailDrawer({
                       />
                     </div>
 
-                    <div className="flex flex-col gap-2 pt-1 sm:flex-row sm:items-center">
+                    <div className="flex flex-wrap items-center gap-2 pt-1">
                       <Button
                         type="submit"
                         disabled={saving || applyingPriority}
-                        className="h-9 gap-1.5"
+                        className="h-9 w-full max-w-full gap-1.5 sm:w-auto"
                       >
                         {saving ? (
                           <>
@@ -864,7 +867,7 @@ export function TicketDetailDrawer({
                         variant="outline"
                         disabled={saving || applyingPriority}
                         onClick={() => void handlePriorityOverride()}
-                        className="h-9 gap-1.5 bg-white"
+                        className="h-9 w-full max-w-full gap-1.5 bg-white sm:w-auto"
                       >
                         {applyingPriority ? (
                           <>
@@ -989,7 +992,7 @@ export function TicketDetailDrawer({
                         type="button"
                         disabled={!afterFile || verifyingProof}
                         onClick={() => void handleVerifyRepair()}
-                        className="h-9 w-full gap-1.5 sm:w-auto"
+                        className="h-auto min-h-9 w-full max-w-full gap-1.5 py-2 whitespace-normal sm:h-9 sm:w-auto sm:py-0 sm:whitespace-nowrap"
                       >
                         {verifyingProof ? (
                           <>
@@ -1104,7 +1107,7 @@ export function TicketDetailDrawer({
                         to dispatch a single maintenance crew efficiently.
                       </p>
 
-                      <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                      <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
                         <div className="w-full sm:w-32">
                           <Select
                             value={bundleRadius}
@@ -1135,7 +1138,7 @@ export function TicketDetailDrawer({
                           variant="outline"
                           disabled={scanningBundle}
                           onClick={() => void handleScanCorridor()}
-                          className="h-9 flex-1 gap-1.5 bg-white text-xs sm:flex-none"
+                          className="h-9 w-full max-w-full gap-1.5 bg-white text-xs sm:w-auto"
                         >
                           {scanningBundle ? (
                             <>

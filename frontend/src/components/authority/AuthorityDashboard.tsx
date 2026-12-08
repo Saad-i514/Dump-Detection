@@ -11,12 +11,15 @@ import {
   Map as MapIcon,
   RefreshCw,
   Table2,
+  UserPlus,
   X,
 } from "lucide-react";
+import { useAuth } from "@/components/auth/AuthProvider";
 import {
   AnalyticsDistributionCharts,
   AnalyticsSummaryCards,
 } from "@/components/authority/AnalyticsOverview";
+import { CreateOfficialDialog } from "@/components/authority/CreateOfficialDialog";
 import { TicketDetailDrawer } from "@/components/authority/TicketDetailDrawer";
 import {
   DEFAULT_TICKET_FILTERS,
@@ -85,6 +88,12 @@ function getErrorMessage(err: unknown, fallback: string): string {
 }
 
 export default function AuthorityDashboardPage() {
+  const { session } = useAuth();
+  const isOfficial = session?.role?.toUpperCase() === "OFFICIAL";
+
+  // Add Official modal state
+  const [addOfficialOpen, setAddOfficialOpen] = useState(false);
+
   // Analytics state
   const [summary, setSummary] = useState<AnalyticsSummary | null>(null);
   const [analyticsLoading, setAnalyticsLoading] = useState(true);
@@ -346,6 +355,19 @@ export default function AuthorityDashboardPage() {
                 </>
               )}
             </Button>
+
+            {isOfficial && (
+              <Button
+                type="button"
+                variant="default"
+                size="default"
+                onClick={() => setAddOfficialOpen(true)}
+                className="h-9 gap-1.5 rounded-full border border-teal/40 bg-teal px-4 text-xs font-medium text-white shadow-xs hover:bg-teal-hover"
+              >
+                <UserPlus className="size-3.5" />
+                <span>Add Official</span>
+              </Button>
+            )}
           </>
         }
       />
@@ -505,6 +527,13 @@ export default function AuthorityDashboardPage() {
           void handleRefreshAll();
         }}
       />
+
+      {isOfficial && (
+        <CreateOfficialDialog
+          open={addOfficialOpen}
+          onOpenChange={setAddOfficialOpen}
+        />
+      )}
       </div>
     </div>
   );

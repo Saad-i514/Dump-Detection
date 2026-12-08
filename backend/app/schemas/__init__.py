@@ -16,6 +16,7 @@ from app.schemas.ticket import (
     AnalyticsSummary,
 )
 from app.schemas.auth import (
+    CreateOfficialRequest,
     LoginRequest,
     RegisterRequest,
     TokenResponse,
@@ -37,6 +38,7 @@ __all__ = [
     "NearbyBundleResponse",
     "ProofOfRepairVerificationResponse",
     "AnalyticsSummary",
+    "CreateOfficialRequest",
     "LoginRequest",
     "RegisterRequest",
     "TokenResponse",

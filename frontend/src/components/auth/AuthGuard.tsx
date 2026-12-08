@@ -91,7 +91,7 @@ export function AuthGuard({
               </Badge>
             </div>
 
-            <div className="flex flex-col gap-2.5 sm:flex-row">
+            <div className="flex flex-col gap-2.5 sm:flex-row sm:flex-wrap">
               <Button
                 type="button"
                 variant="default"
