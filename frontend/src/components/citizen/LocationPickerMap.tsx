@@ -35,6 +35,7 @@ export interface LocationPickerMapProps {
   latitude: number;
   longitude: number;
   onChange: (lat: number, lng: number) => void;
+  mapHeightClassName?: string;
 }
 
 function isValidCoordinate(lat: number, lng: number): boolean {
@@ -179,6 +180,7 @@ export function LocationPickerMap({
   latitude,
   longitude,
   onChange,
+  mapHeightClassName = "h-64 sm:h-72",
 }: LocationPickerMapProps) {
   const [mountId, setMountId] = useState<number | null>(null);
 
@@ -197,20 +199,21 @@ export function LocationPickerMap({
     : DEFAULT_CENTER.longitude;
 
   return (
-    <div className="relative z-0 overflow-hidden rounded-xl border border-slate-200">
+    <div className="relative z-0 overflow-hidden rounded-md border border-border bg-surface shadow-xs">
       {mountId === null ? (
-        <div className="h-64 w-full bg-slate-100 sm:h-72" />
+        <div className={`w-full bg-surface-alt ${mapHeightClassName}`} />
       ) : (
         <MapContainer
           key={`location-picker-map-${mountId}`}
           center={[safeLat, safeLng]}
           zoom={DEFAULT_CENTER.zoom}
           scrollWheelZoom
-          className="h-64 w-full sm:h-72"
+          className={`w-full ${mapHeightClassName}`}
         >
           <TileLayer
             attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
             url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+            className="authority-muted-tiles"
           />
           <MapClickHandler onChange={onChange} />
           <MapViewUpdater latitude={safeLat} longitude={safeLng} />

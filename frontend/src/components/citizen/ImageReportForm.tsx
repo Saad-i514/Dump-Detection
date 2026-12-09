@@ -443,22 +443,23 @@ export function ImageReportForm({
 
   return (
     <div className="space-y-6">
-      <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
-        <div className="grid gap-6 lg:grid-cols-2">
-          {/* Left Column: Photo Upload + Report Metadata */}
-          <div className="space-y-6">
-            {/* Image Upload Card */}
-            <Card className="border-slate-200 bg-white shadow-xs">
-              <CardHeader className="pb-3">
-                <CardTitle className="flex items-center gap-2 text-base text-slate-900">
-                  <Camera className="size-4 text-slate-700" />
-                  <span>Road Damage Photo</span>
-                </CardTitle>
-                <CardDescription>
-                  Upload a clear photo of the pothole, crack, or surface defect.
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-3">
+      <form onSubmit={handleSubmit(onSubmit)}>
+        <div className="grid items-stretch gap-6 lg:grid-cols-12">
+          {/* Left Column: Unified Photo Upload + Report Details + Submit */}
+          <div className="flex flex-col gap-4 lg:col-span-5">
+            <Card className="flex-1 gap-0 border-border bg-surface py-0 shadow-card">
+              {/* Section 1: Photo Upload */}
+              <div className="space-y-3 p-5">
+                <div className="space-y-0.5">
+                  <h2 className="flex items-center gap-2 font-heading text-base font-semibold text-indigo">
+                    <Camera className="size-4 text-ochre" />
+                    <span>Road Damage Photo</span>
+                  </h2>
+                  <p className="text-xs text-text-muted">
+                    Upload a clear photo of the pothole, crack, or surface defect.
+                  </p>
+                </div>
+
                 <input
                   ref={fileInputRef}
                   id="damage-image-input"
@@ -486,27 +487,34 @@ export function ImageReportForm({
                     onDragLeave={() => setIsDragging(false)}
                     onDrop={handleDrop}
                     className={cn(
-                      "group flex cursor-pointer flex-col items-center justify-center gap-2.5 rounded-xl border-2 border-dashed px-4 py-10 text-center transition-[border-color,background-color,box-shadow,transform] duration-200 ease-out focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-teal/50 focus-visible:ring-offset-2 motion-reduce:hover:scale-100 motion-reduce:scale-100",
+                      "group flex cursor-pointer flex-col items-center justify-center gap-2 rounded-md border-2 border-dashed px-4 py-7 text-center transition-[border-color,background-color,box-shadow] duration-200 ease-out focus-visible:outline-none",
                       isDragging
-                        ? "scale-[1.02] border-teal bg-teal-soft shadow-teal-glow"
-                        : "border-slate-300 bg-slate-50/70 hover:scale-[1.015] hover:border-teal hover:bg-teal-soft/70 hover:shadow-teal-glow",
+                        ? "border-ochre bg-ochre-soft ring-2 ring-ochre/35"
+                        : "border-border-strong bg-surface-alt hover:border-ochre hover:bg-ochre-soft/65",
                     )}
                   >
-                    <div className="flex size-11 items-center justify-center rounded-full bg-white text-slate-700 shadow-xs ring-1 ring-slate-200 transition-[transform,background-color,color,box-shadow] duration-200 ease-out group-hover:-translate-y-0.5 group-hover:scale-110 group-hover:bg-teal group-hover:text-white group-hover:ring-teal motion-reduce:group-hover:translate-y-0 motion-reduce:group-hover:scale-100">
-                      <Upload className="size-5" />
+                    <div
+                      className={cn(
+                        "flex size-10 items-center justify-center rounded-full border shadow-xs transition-colors duration-200",
+                        isDragging
+                          ? "border-ochre bg-ochre text-on-dark"
+                          : "border-border bg-surface text-indigo group-hover:border-ochre group-hover:bg-ochre group-hover:text-on-dark",
+                      )}
+                    >
+                      <Upload className="size-4" />
                     </div>
-                    <div className="space-y-1">
-                      <p className="text-sm font-medium text-slate-900">
+                    <div className="space-y-0.5">
+                      <p className="text-sm font-medium text-indigo">
                         Click to browse or drag &amp; drop
                       </p>
-                      <p className="text-xs text-slate-500">
+                      <p className="text-xs text-text-muted">
                         Any road photo image (JPEG, PNG, WebP)
                       </p>
                     </div>
                   </div>
                 ) : (
-                  <div className="space-y-2.5">
-                    <div className="relative overflow-hidden rounded-xl border border-slate-200 bg-slate-100">
+                  <div className="space-y-2">
+                    <div className="relative overflow-hidden rounded-md border border-border bg-surface-alt">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img
                         src={previewUrl}
@@ -515,25 +523,25 @@ export function ImageReportForm({
                       />
                       <Button
                         type="button"
-                        variant="secondary"
+                        variant="outline"
                         size="icon-sm"
                         onClick={handleClearFile}
                         aria-label="Remove selected image"
-                        className="absolute top-2 right-2 bg-white/90 text-slate-800 shadow-xs hover:bg-white"
+                        className="absolute top-2 right-2 bg-surface/95 text-indigo shadow-xs hover:bg-surface"
                       >
                         <X className="size-4" />
                       </Button>
                     </div>
 
-                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
-                      <span className="truncate font-medium text-slate-800">
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-text-muted">
+                      <span className="truncate font-medium text-charcoal">
                         {selectedFile.name}
                       </span>
                       <div className="flex items-center gap-2">
                         {exifExtracted && (
                           <Badge
                             variant="outline"
-                            className="border-emerald-200 bg-emerald-50 text-[11px] text-emerald-800"
+                            className="border-sage-border bg-sage-soft text-[11px] text-sage-fg"
                           >
                             GPS extracted from photo
                           </Badge>
@@ -541,7 +549,7 @@ export function ImageReportForm({
                         <button
                           type="button"
                           onClick={() => fileInputRef.current?.click()}
-                          className="link-underline cursor-pointer rounded-sm font-medium text-teal transition-colors hover:text-teal-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal/50"
+                          className="link-underline cursor-pointer rounded-sm font-medium text-indigo transition-colors hover:text-ochre-fg focus-visible:outline-none"
                         >
                           Change
                         </button>
@@ -549,21 +557,20 @@ export function ImageReportForm({
                     </div>
                   </div>
                 )}
-              </CardContent>
-            </Card>
+              </div>
 
-            {/* Road & Reporter Details Card */}
-            <Card className="border-slate-200 bg-white shadow-xs">
-              <CardHeader className="pb-3">
-                <CardTitle className="text-base text-slate-900">
-                  Report Details
-                </CardTitle>
-                <CardDescription>
-                  Select the road tier and optionally provide the street name
-                  and your name.
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-4">
+              {/* Section 2: Report Details */}
+              <div className="space-y-3.5 border-t border-border p-5">
+                <div className="space-y-0.5">
+                  <h2 className="font-heading text-base font-semibold text-indigo">
+                    Report Details
+                  </h2>
+                  <p className="text-xs text-text-muted">
+                    Select the road tier and optionally provide the street name
+                    and your name.
+                  </p>
+                </div>
+
                 <div className="space-y-1.5">
                   <Label htmlFor="road-tier">Road Tier</Label>
                   <Select
@@ -580,7 +587,7 @@ export function ImageReportForm({
                   >
                     <SelectTrigger
                       id="road-tier"
-                      className="h-10 w-full bg-white"
+                      className="h-10 w-full border-border bg-surface"
                     >
                       <SelectValue>{ROAD_TIER_LABELS[roadTier]}</SelectValue>
                     </SelectTrigger>
@@ -595,7 +602,7 @@ export function ImageReportForm({
                 <div className="space-y-1.5">
                   <Label htmlFor="road-name">
                     Road / Location Name{" "}
-                    <span className="font-normal text-slate-400">
+                    <span className="font-normal text-text-muted">
                       (optional)
                     </span>
                   </Label>
@@ -603,7 +610,7 @@ export function ImageReportForm({
                     id="road-name"
                     type="text"
                     placeholder="e.g. Murree Road near Faizabad"
-                    className="h-10 bg-white"
+                    className="h-10 bg-surface"
                     {...register("road_name")}
                   />
                 </div>
@@ -611,7 +618,7 @@ export function ImageReportForm({
                 <div className="space-y-1.5">
                   <Label htmlFor="reporter-name">
                     Your Name{" "}
-                    <span className="font-normal text-slate-400">
+                    <span className="font-normal text-text-muted">
                       (optional)
                     </span>
                   </Label>
@@ -619,25 +626,66 @@ export function ImageReportForm({
                     id="reporter-name"
                     type="text"
                     placeholder="e.g. Ayesha Khan"
-                    className="h-10 bg-white"
+                    className="h-10 bg-surface"
                     {...register("reporter_name")}
                   />
                 </div>
-              </CardContent>
+              </div>
             </Card>
+
+            {/* Submission Error Banner */}
+            {submitError && (
+              <Alert
+                variant="destructive"
+                className="border-clay-border bg-clay-soft text-clay-fg"
+              >
+                <AlertCircle className="size-4" />
+                <AlertTitle>Report submission failed</AlertTitle>
+                <AlertDescription className="text-clay-fg/90">
+                  {submitError}
+                </AlertDescription>
+              </Alert>
+            )}
+
+            {/* Submit Button Directly Below Report Form */}
+            <div className="space-y-2">
+              <Button
+                type="submit"
+                size="lg"
+                disabled={!selectedFile || isSubmitting}
+                className="h-11 w-full px-6 text-sm font-semibold shadow-card"
+              >
+                {isSubmitting ? (
+                  <>
+                    <Loader2 className="size-4 animate-spin" />
+                    <span>Uploading &amp; Running YOLO26n Detection...</span>
+                  </>
+                ) : (
+                  <span>Submit &amp; Analyze Damage</span>
+                )}
+              </Button>
+              <p className="flex items-center gap-1.5 px-0.5 text-xs text-text-muted">
+                <Info className="size-3.5 shrink-0 text-ochre" />
+                <span className="truncate">
+                  {selectedFile
+                    ? `Ready to analyze "${selectedFile.name}" at ${Number.isFinite(latitude) ? latitude : "—"}, ${Number.isFinite(longitude) ? longitude : "—"}`
+                    : "Select a road photo above to enable submission."}
+                </span>
+              </p>
+            </div>
           </div>
 
-          {/* Right Column: Interactive Map + GPS Controls */}
-          <div>
-            <Card className="h-full border-slate-200 bg-white shadow-xs">
-              <CardHeader className="pb-3">
+          {/* Right Column: Larger Interactive Location Map + Coordinates */}
+          <div className="flex flex-col lg:col-span-7">
+            <Card className="flex h-full flex-col gap-0 border-border bg-surface py-0 shadow-card">
+              <CardHeader className="border-b border-border px-5 py-4">
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                  <div>
-                    <CardTitle className="flex items-center gap-2 text-base text-slate-900">
-                      <MapPin className="size-4 text-slate-700" />
+                  <div className="space-y-0.5">
+                    <CardTitle className="flex items-center gap-2 font-heading text-base font-semibold text-indigo">
+                      <MapPin className="size-4 text-ochre" />
                       <span>Pin Damage Location</span>
                     </CardTitle>
-                    <CardDescription>
+                    <CardDescription className="text-xs">
                       Click anywhere on the map, use GPS, or enter coordinates
                       manually.
                     </CardDescription>
@@ -648,46 +696,54 @@ export function ImageReportForm({
                     size="sm"
                     onClick={handleUseCurrentGps}
                     disabled={gpsLoading}
-                    className="h-9 shrink-0 gap-1.5 bg-white"
+                    className="h-9 shrink-0 gap-1.5"
                   >
                     {gpsLoading ? (
                       <Loader2 className="size-3.5 animate-spin" />
                     ) : (
-                      <Crosshair className="size-3.5" />
+                      <Crosshair className="size-3.5 text-ochre" />
                     )}
                     <span>Use My Current GPS</span>
                   </Button>
                 </div>
               </CardHeader>
 
-              <CardContent className="space-y-4">
+              <CardContent className="flex flex-1 flex-col gap-3 p-4">
                 {gpsError && (
                   <Alert
                     variant="destructive"
-                    className="border-red-200 bg-red-50 text-red-900"
+                    className="border-clay-border bg-clay-soft text-clay-fg"
                   >
                     <AlertCircle className="size-4" />
                     <AlertTitle>Location Notice</AlertTitle>
-                    <AlertDescription className="text-red-800">
+                    <AlertDescription className="text-clay-fg/90">
                       {gpsError}
                     </AlertDescription>
                   </Alert>
                 )}
 
-                <LocationPickerMap
-                  latitude={Number(latitude)}
-                  longitude={Number(longitude)}
-                  onChange={handleMapChange}
-                />
+                <div className="flex-1">
+                  <LocationPickerMap
+                    latitude={Number(latitude)}
+                    longitude={Number(longitude)}
+                    onChange={handleMapChange}
+                    mapHeightClassName="h-72 sm:h-80 lg:h-[430px]"
+                  />
+                </div>
+              </CardContent>
 
+              {/* Coordinate Bar */}
+              <div className="border-t border-border bg-surface-alt/65 px-5 py-3.5">
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                  <div className="space-y-1.5">
-                    <Label htmlFor="latitude">Latitude (-90 to 90)</Label>
+                  <div className="space-y-1">
+                    <Label htmlFor="latitude" className="text-xs">
+                      Latitude (-90 to 90)
+                    </Label>
                     <Input
                       id="latitude"
                       type="number"
                       step="any"
-                      className="h-10 bg-white font-mono text-sm"
+                      className="h-9 bg-surface font-mono text-xs sm:text-sm"
                       {...register("latitude", {
                         valueAsNumber: true,
                         required: "Latitude is required",
@@ -703,19 +759,21 @@ export function ImageReportForm({
                       })}
                     />
                     {errors.latitude && (
-                      <p className="text-xs text-red-600">
+                      <p className="text-xs text-clay-fg">
                         {errors.latitude.message}
                       </p>
                     )}
                   </div>
 
-                  <div className="space-y-1.5">
-                    <Label htmlFor="longitude">Longitude (-180 to 180)</Label>
+                  <div className="space-y-1">
+                    <Label htmlFor="longitude" className="text-xs">
+                      Longitude (-180 to 180)
+                    </Label>
                     <Input
                       id="longitude"
                       type="number"
                       step="any"
-                      className="h-10 bg-white font-mono text-sm"
+                      className="h-9 bg-surface font-mono text-xs sm:text-sm"
                       {...register("longitude", {
                         valueAsNumber: true,
                         required: "Longitude is required",
@@ -731,57 +789,15 @@ export function ImageReportForm({
                       })}
                     />
                     {errors.longitude && (
-                      <p className="text-xs text-red-600">
+                      <p className="text-xs text-clay-fg">
                         {errors.longitude.message}
                       </p>
                     )}
                   </div>
                 </div>
-              </CardContent>
+              </div>
             </Card>
           </div>
-        </div>
-
-        {/* Submission Error Banner */}
-        {submitError && (
-          <Alert
-            variant="destructive"
-            className="border-red-200 bg-red-50 text-red-900"
-          >
-            <AlertCircle className="size-4" />
-            <AlertTitle>Report submission failed</AlertTitle>
-            <AlertDescription className="text-red-800">
-              {submitError}
-            </AlertDescription>
-          </Alert>
-        )}
-
-        {/* Submit Action Row */}
-        <div className="flex flex-col items-stretch justify-between gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-xs sm:flex-row sm:items-center">
-          <div className="flex items-center gap-2 text-xs text-slate-600">
-            <Info className="size-4 shrink-0 text-slate-400" />
-            <span>
-              {selectedFile
-                ? `Ready to analyze "${selectedFile.name}" at ${Number.isFinite(latitude) ? latitude : "—"}, ${Number.isFinite(longitude) ? longitude : "—"}`
-                : "Select a road photo above to enable submission."}
-            </span>
-          </div>
-
-          <Button
-            type="submit"
-            size="lg"
-            disabled={!selectedFile || isSubmitting}
-            className="h-10 px-6"
-          >
-            {isSubmitting ? (
-              <>
-                <Loader2 className="size-4 animate-spin" />
-                <span>Uploading &amp; Running YOLO26n Detection...</span>
-              </>
-            ) : (
-              <span>Submit &amp; Analyze Damage</span>
-            )}
-          </Button>
         </div>
       </form>
     </div>

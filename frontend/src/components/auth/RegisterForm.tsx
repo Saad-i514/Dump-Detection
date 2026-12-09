@@ -89,12 +89,12 @@ export function RegisterForm() {
       : "/login";
 
   return (
-    <Card className="w-full max-w-md border-border bg-card shadow-card">
-      <CardHeader className="space-y-1.5 border-b border-border/70 pb-4">
-        <CardTitle className="text-lg font-semibold text-foreground">
+    <Card className="w-full max-w-md border-border bg-surface shadow-card">
+      <CardHeader className="space-y-1.5 border-b border-border pb-4">
+        <CardTitle className="font-heading text-lg font-semibold text-indigo">
           Create a Citizen Account
         </CardTitle>
-        <CardDescription className="text-xs text-muted-foreground">
+        <CardDescription className="text-xs leading-relaxed text-text-muted">
           Register as a RoadWatch citizen reporter to keep your sessions synced
           across devices.
         </CardDescription>
@@ -104,11 +104,11 @@ export function RegisterForm() {
         {error && (
           <Alert
             variant="destructive"
-            className="border-severity-critical-border bg-severity-critical-bg text-severity-critical-fg"
+            className="border-clay-border bg-clay-soft text-clay-fg"
           >
             <AlertCircle className="size-4" />
             <AlertTitle>Registration failed</AlertTitle>
-            <AlertDescription className="text-severity-critical-fg/90">
+            <AlertDescription className="text-clay-fg/90">
               {error}
             </AlertDescription>
           </Alert>
@@ -127,7 +127,7 @@ export function RegisterForm() {
               onChange={(e) => setFullName(e.target.value)}
               placeholder="e.g. Ayesha Khan"
               disabled={submitting}
-              className="h-10 bg-white"
+              className="h-10 bg-surface"
             />
           </div>
 
@@ -142,7 +142,7 @@ export function RegisterForm() {
               onChange={(e) => setEmail(e.target.value)}
               placeholder="citizen@example.com"
               disabled={submitting}
-              className="h-10 bg-white"
+              className="h-10 bg-surface"
             />
           </div>
 
@@ -160,13 +160,13 @@ export function RegisterForm() {
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="At least 6 characters"
                 disabled={submitting}
-                className="h-10 bg-white pr-10"
+                className="h-10 bg-surface pr-10"
               />
               <button
                 type="button"
                 onClick={() => setShowPassword((prev) => !prev)}
                 aria-label={showPassword ? "Hide password" : "Show password"}
-                className="absolute top-1/2 right-2.5 -translate-y-1/2 cursor-pointer rounded-md p-1 text-muted-foreground transition-[color,background-color,transform] duration-200 ease-out hover:scale-110 hover:bg-teal-soft hover:text-teal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal/50 motion-reduce:hover:scale-100"
+                className="absolute top-1/2 right-2.5 -translate-y-1/2 cursor-pointer rounded-sm p-1 text-text-muted transition-colors duration-180 hover:bg-surface-alt hover:text-indigo focus-visible:outline-none"
               >
                 {showPassword ? (
                   <EyeOff className="size-4" />
@@ -181,7 +181,7 @@ export function RegisterForm() {
             type="submit"
             size="lg"
             disabled={submitting}
-            className="h-10 w-full gap-2 bg-teal text-teal-foreground hover:-translate-y-0.5 hover:bg-teal-hover hover:shadow-button-hover"
+            className="h-10 w-full gap-2"
           >
             {submitting ? (
               <>
@@ -197,11 +197,11 @@ export function RegisterForm() {
           </Button>
         </form>
 
-        <div className="border-t border-border/70 pt-4 text-center text-xs text-muted-foreground">
+        <div className="border-t border-border pt-4 text-center text-xs text-text-muted">
           Already have an account?{" "}
           <Link
             href={loginHref}
-            className="link-underline rounded-sm font-semibold text-teal transition-colors duration-200 hover:text-teal-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal/50"
+            className="link-underline rounded-sm font-semibold text-indigo transition-colors duration-180 hover:text-ochre-fg focus-visible:outline-none"
           >
             Sign in
           </Link>

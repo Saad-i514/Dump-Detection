@@ -7,9 +7,11 @@ import {
   Activity,
   Loader2,
   MapPin,
+  Menu,
   ShieldCheck,
   Users,
   WifiOff,
+  X,
 } from "lucide-react";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { ProfileMenu } from "@/components/layout/ProfileMenu";
@@ -60,8 +62,10 @@ export function Navbar() {
   const router = useRouter();
   const { status: authStatus, session, logout } = useAuth();
   const [health, setHealth] = useState<HealthState>({ status: "loading" });
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   function handleSignOut() {
+    setMobileMenuOpen(false);
     logout();
     router.replace("/login");
   }
@@ -115,54 +119,32 @@ export function Navbar() {
   const isSignedIn = authStatus === "authenticated" && Boolean(session);
 
   return (
-    <header className="sticky top-0 z-40 border-b border-white/10 bg-navy text-white shadow-xs">
-      <div
-        className={cn(
-          "mx-auto flex max-w-[1440px] px-4 sm:px-6 md:h-13 md:flex-row md:items-center md:justify-between md:py-0",
-          isSignedIn
-            ? "flex-col gap-2 py-2"
-            : "h-13 flex-row items-center justify-between py-0",
-        )}
-      >
-        {/* Left: Brand Logo + Mobile Indicators */}
-        <div className="flex items-center justify-between gap-2">
-          <Link
-            href={isSignedIn ? "/" : "/login"}
-            className="group flex items-center gap-2.5 rounded-lg text-white transition-colors duration-200 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal focus-visible:ring-offset-2 focus-visible:ring-offset-navy"
-          >
-            <span className="flex size-7 shrink-0 items-center justify-center rounded-lg border border-white/20 bg-teal text-white shadow-xs transition-[transform,background-color,box-shadow] duration-200 ease-out group-hover:scale-110 group-hover:bg-teal-hover group-hover:shadow-teal-glow motion-reduce:group-hover:scale-100">
-              <MapPin className="size-3.5 transition-transform duration-200 ease-out group-hover:-rotate-6 motion-reduce:group-hover:rotate-0" />
+    <header className="sticky top-0 z-40 border-b border-on-dark/12 bg-indigo text-on-dark shadow-xs">
+      <div className="mx-auto flex h-14 max-w-[1440px] items-center justify-between gap-3 px-4 sm:px-6">
+        {/* Left: Brand Logo */}
+        <Link
+          href={isSignedIn ? "/" : "/login"}
+          onClick={() => setMobileMenuOpen(false)}
+          className="group flex items-center gap-2.5 rounded-sm text-on-dark transition-colors duration-200 ease-out focus-visible:outline-none"
+        >
+          <span className="flex size-7.5 shrink-0 items-center justify-center rounded-sm border border-on-dark/20 bg-ochre text-on-dark shadow-xs transition-colors duration-200 ease-out group-hover:bg-ochre/90">
+            <MapPin className="size-3.5" />
+          </span>
+          <div className="flex items-baseline gap-2">
+            <span className="font-heading text-base font-semibold tracking-tight text-on-dark transition-colors duration-200 group-hover:text-ochre-on-dark">
+              RoadWatch
             </span>
-            <div className="flex items-baseline gap-2">
-              <span className="text-sm font-semibold tracking-tight text-white transition-colors duration-200 group-hover:text-teal-soft">
-                RoadWatch
-              </span>
-              <span className="hidden text-[11px] font-medium text-slate-300 lg:inline">
-                GIS Operations
-              </span>
-            </div>
-          </Link>
+            <span className="hidden text-[11px] font-medium text-on-dark/70 lg:inline">
+              GIS Operations
+            </span>
+          </div>
+        </Link>
 
-          {/* Compact indicators & auth controls visible on mobile (signed-in only) */}
-          {isSignedIn && session && (
-            <div className="flex items-center gap-1.5 md:hidden">
-              <HealthIndicator health={health} compact />
-              <ProfileMenu
-                name={session.name}
-                email={session.email}
-                role={session.role}
-                onSignOut={handleSignOut}
-                compact
-              />
-            </div>
-          )}
-        </div>
-
-        {/* Center: Slim Portal Navigation (signed-in only) */}
+        {/* Center (Desktop): Portal Navigation with Ochre active indicator bar + Ochre text on Indigo */}
         {isSignedIn && (
           <nav
             aria-label="Portal navigation"
-            className="grid grid-cols-2 gap-1 rounded-full border border-white/12 bg-white/8 p-0.5 md:flex md:items-center"
+            className="hidden h-full items-center gap-1 md:flex"
           >
             {NAV_LINKS.map(({ href, label, Icon }) => {
               const isActive =
@@ -173,21 +155,27 @@ export function Navbar() {
                   href={href}
                   aria-current={isActive ? "page" : undefined}
                   className={cn(
-                    "group flex items-center justify-center gap-1.5 rounded-full px-3.5 py-1 text-xs font-medium transition-[color,background-color,box-shadow,transform] duration-200 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal focus-visible:ring-offset-1 focus-visible:ring-offset-navy active:scale-[0.96] motion-reduce:active:scale-100",
+                    "group relative flex h-full items-center justify-center gap-1.5 px-3.5 text-xs font-medium transition-colors duration-200 ease-out focus-visible:outline-none",
                     isActive
-                      ? "bg-teal text-teal-foreground shadow-button-hover ring-1 ring-white/25 hover:bg-teal-hover"
-                      : "nav-link-slide bg-transparent text-slate-300 hover:bg-white/15 hover:text-white",
+                      ? "text-ochre-on-dark"
+                      : "nav-link-slide bg-transparent text-on-dark/80 hover:bg-on-dark/10 hover:text-on-dark",
                   )}
                 >
                   <Icon
                     className={cn(
-                      "size-3.5 shrink-0 transition-transform duration-200 ease-out group-hover:scale-110 motion-reduce:group-hover:scale-100",
+                      "size-3.5 shrink-0 transition-colors duration-200",
                       isActive
-                        ? "text-white"
-                        : "text-slate-400 group-hover:text-teal-soft",
+                        ? "text-ochre-on-dark"
+                        : "text-on-dark/65 group-hover:text-on-dark",
                     )}
                   />
                   <span className="truncate">{label}</span>
+                  {isActive && (
+                    <span
+                      aria-hidden="true"
+                      className="absolute inset-x-2.5 bottom-0 h-[3px] rounded-t-full bg-ochre"
+                    />
+                  )}
                 </Link>
               );
             })}
@@ -196,7 +184,7 @@ export function Navbar() {
 
         {/* Right (Desktop): Live Health Indicator + Profile Menu (signed-in only) */}
         {isSignedIn && session && (
-          <div className="hidden items-center gap-2 md:flex">
+          <div className="hidden items-center gap-2.5 md:flex">
             <HealthIndicator health={health} />
             <ProfileMenu
               name={session.name}
@@ -206,11 +194,81 @@ export function Navbar() {
             />
           </div>
         )}
+
+        {/* Right (Mobile): Health + Profile + Collapsing Mobile Menu Button */}
+        {isSignedIn && session && (
+          <div className="flex items-center gap-1.5 md:hidden">
+            <HealthIndicator health={health} compact />
+            <ProfileMenu
+              name={session.name}
+              email={session.email}
+              role={session.role}
+              onSignOut={handleSignOut}
+              compact
+            />
+            <button
+              type="button"
+              aria-label={mobileMenuOpen ? "Close navigation menu" : "Open navigation menu"}
+              aria-expanded={mobileMenuOpen}
+              onClick={() => setMobileMenuOpen((prev) => !prev)}
+              className="inline-flex size-8 cursor-pointer items-center justify-center rounded-sm border border-on-dark/20 bg-on-dark/10 text-on-dark transition-colors hover:bg-on-dark/15 focus-visible:outline-none"
+            >
+              {mobileMenuOpen ? (
+                <X className="size-4" />
+              ) : (
+                <Menu className="size-4" />
+              )}
+            </button>
+          </div>
+        )}
       </div>
+
+      {/* Collapsible Mobile Navigation Drawer */}
+      {isSignedIn && mobileMenuOpen && (
+        <div className="border-t border-on-dark/12 bg-indigo-hover px-4 py-2.5 md:hidden">
+          <nav
+            aria-label="Mobile portal navigation"
+            className="flex flex-col gap-1"
+          >
+            {NAV_LINKS.map(({ href, label, Icon }) => {
+              const isActive =
+                pathname === href || (pathname?.startsWith(`${href}/`) ?? false);
+              return (
+                <Link
+                  key={href}
+                  href={href}
+                  aria-current={isActive ? "page" : undefined}
+                  onClick={() => setMobileMenuOpen(false)}
+                  className={cn(
+                    "relative flex items-center gap-2.5 rounded-sm px-3 py-2 text-xs font-medium transition-colors",
+                    isActive
+                      ? "bg-indigo-active text-ochre-on-dark"
+                      : "text-on-dark/85 hover:bg-on-dark/10 hover:text-on-dark",
+                  )}
+                >
+                  {isActive && (
+                    <span
+                      aria-hidden="true"
+                      className="absolute top-1.5 bottom-1.5 left-0 w-[3px] rounded-r-full bg-ochre"
+                    />
+                  )}
+                  <Icon
+                    className={cn(
+                      "size-4 shrink-0",
+                      isActive ? "text-ochre-on-dark" : "text-on-dark/65",
+                    )}
+                  />
+                  <span>{label}</span>
+                </Link>
+              );
+            })}
+          </nav>
+        </div>
+      )}
 
       {/* Inline error detail bar if API health check fails (signed-in only) */}
       {isSignedIn && health.status === "error" && (
-        <div className="border-t border-severity-critical-border bg-severity-critical-bg px-4 py-1 text-center text-xs text-severity-critical-fg sm:px-6">
+        <div className="border-t border-clay-border bg-clay-soft px-4 py-1.5 text-center text-xs text-clay-fg sm:px-6">
           Backend health check failed: {health.detail}
         </div>
       )}
@@ -229,7 +287,7 @@ function HealthIndicator({
     return (
       <Badge
         variant="outline"
-        className="gap-1.5 rounded-full border-white/15 bg-white/10 px-2.5 py-0.5 text-[11px] font-medium text-slate-200"
+        className="gap-1.5 rounded-full border-on-dark/15 bg-on-dark/10 px-2.5 py-0.5 text-[11px] font-medium text-on-dark/80"
         title="Checking backend API health..."
       >
         <Loader2 className="size-3 animate-spin" />
@@ -242,10 +300,10 @@ function HealthIndicator({
     return (
       <Badge
         variant="outline"
-        className="gap-1.5 rounded-full border-teal/60 bg-teal/25 px-2.5 py-0.5 text-[11px] font-medium text-teal-soft"
+        className="gap-1.5 rounded-full border-sage-border/45 bg-sage/25 px-2.5 py-0.5 text-[11px] font-medium text-on-dark"
         title={health.details}
       >
-        <Activity className="size-3" />
+        <Activity className="size-3 text-sage-border" />
         <span>API Online</span>
       </Badge>
     );
@@ -254,7 +312,7 @@ function HealthIndicator({
   return (
     <Badge
       variant="outline"
-      className="gap-1.5 rounded-full border-red-400/50 bg-red-950/60 px-2.5 py-0.5 text-[11px] font-medium text-red-200"
+      className="gap-1.5 rounded-full border-clay-border/50 bg-clay/30 px-2.5 py-0.5 text-[11px] font-medium text-on-dark"
       title={health.detail}
     >
       <WifiOff className="size-3" />

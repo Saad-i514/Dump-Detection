@@ -140,10 +140,10 @@ const COMPACT_SORT_LABELS: Record<TicketQueueFilters["sort_by"], string> = {
 };
 
 const PILL_TRIGGER_BASE =
-  "h-9 data-[size=default]:h-9 rounded-full border border-border bg-surface-elevated px-3 text-xs font-medium text-foreground shadow-xs hover:border-border-strong hover:bg-surface-subtle/70 focus-visible:border-teal focus-visible:ring-2 focus-visible:ring-teal/20";
+  "h-9 data-[size=default]:h-9 rounded-sm border border-border bg-surface px-3 text-xs font-medium text-charcoal shadow-xs hover:border-border-strong hover:bg-surface-alt focus-visible:border-indigo focus-visible:ring-3 focus-visible:ring-ochre/45";
 
 const PILL_TRIGGER_ACTIVE =
-  "border-teal-border bg-teal-soft text-teal hover:bg-teal-soft/80";
+  "border-ochre-border bg-ochre-soft text-ochre-fg hover:bg-ochre-soft/80";
 
 export function TicketQueueTable({
   tickets,
@@ -175,25 +175,25 @@ export function TicketQueueTable({
   const safeTotalPages = Math.max(1, totalPages);
 
   return (
-    <div className="flex h-full flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-card">
-      {/* Header + Compact Single-Row Filter Bar */}
+    <div className="flex h-full flex-col overflow-hidden rounded-md border border-border bg-surface shadow-card">
+      {/* Header + Compact Filter Bar */}
       <div
         className={cn(
-          "shrink-0 space-y-2.5 border-b border-border bg-card",
+          "shrink-0 space-y-2.5 border-b border-border bg-surface",
           compact ? "px-3.5 py-2.5" : "px-5 py-3.5",
         )}
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <span className="flex size-6 items-center justify-center rounded-md border border-border bg-navy-subtle text-navy">
+            <span className="flex size-6 items-center justify-center rounded-sm border border-indigo-border bg-indigo-soft text-indigo">
               <ListFilter className="size-3.5" />
             </span>
-            <h3 className="text-sm font-semibold tracking-tight text-foreground">
+            <h3 className="font-heading text-sm font-semibold tracking-tight text-indigo">
               Prioritized Repair Queue
             </h3>
             <Badge
               variant="outline"
-              className="rounded-full border-border bg-surface-subtle px-2 py-0 font-mono text-[11px] font-medium text-foreground"
+              className="rounded-full border-border bg-surface-alt px-2 py-0 font-mono text-[11px] font-medium text-indigo"
             >
               {total}
             </Badge>
@@ -205,7 +205,7 @@ export function TicketQueueTable({
               variant="ghost"
               size="sm"
               onClick={handleResetFilters}
-              className="h-7 gap-1 rounded-full px-2.5 text-xs text-muted-foreground hover:bg-surface-subtle hover:text-foreground"
+              className="h-7 gap-1 rounded-sm border-transparent px-2.5 text-xs text-text-muted hover:bg-surface-alt hover:text-indigo"
             >
               <FilterX className="size-3" />
               <span>Clear</span>
@@ -213,16 +213,21 @@ export function TicketQueueTable({
           )}
         </div>
 
-        {/* Single-Row Compact Search & Pill Filters (36px height) */}
-        <div className="flex flex-wrap items-center gap-1.5 lg:flex-nowrap">
+        {/* Responsive Search & Filter Controls */}
+        <div
+          className={cn(
+            "flex flex-wrap items-center gap-1.5",
+            !compact && "xl:flex-nowrap",
+          )}
+        >
           {/* Search Input */}
           <div
             className={cn(
-              "relative min-w-[120px] flex-1",
-              !compact && "lg:max-w-xs",
+              "relative w-full sm:w-auto sm:min-w-[150px] sm:flex-1",
+              !compact && "xl:max-w-xs",
             )}
           >
-            <Search className="pointer-events-none absolute top-1/2 left-3 size-3.5 -translate-y-1/2 text-subtle-foreground" />
+            <Search className="pointer-events-none absolute top-1/2 left-3 size-3.5 -translate-y-1/2 text-text-muted" />
             <Input
               type="text"
               value={filters.search}
@@ -233,7 +238,7 @@ export function TicketQueueTable({
                 compact ? "Search code or road..." : "Search code, road, or reporter..."
               }
               aria-label="Search tickets"
-              className="h-9 rounded-full border-border bg-surface-canvas pl-8 pr-3 text-xs shadow-xs placeholder:text-subtle-foreground focus-visible:border-teal focus-visible:bg-card focus-visible:ring-2 focus-visible:ring-teal/20"
+              className="h-9 rounded-sm border-border bg-paper pl-8 pr-3 text-xs shadow-xs placeholder:text-text-muted focus-visible:border-indigo focus-visible:bg-surface"
             />
           </div>
 
@@ -399,7 +404,7 @@ export function TicketQueueTable({
               title={`Sort order: ${filters.sort_order.toUpperCase()} (click to toggle)`}
               aria-label="Toggle sort direction"
               className={cn(
-                "size-9 shrink-0 rounded-full border-border bg-surface-elevated shadow-xs hover:border-border-strong hover:bg-surface-subtle",
+                "size-9 shrink-0 rounded-sm border-border bg-surface shadow-xs hover:border-border-strong hover:bg-surface-alt",
                 filters.sort_order === "asc" && PILL_TRIGGER_ACTIVE,
               )}
             >
@@ -410,7 +415,7 @@ export function TicketQueueTable({
       </div>
 
       {/* Scrollable Body Area: Loading / Error / Empty / Table */}
-      <div className="min-h-0 flex-1 overflow-y-auto">
+      <div className="min-h-0 flex-1 overflow-auto">
         {loading ? (
           <div className="space-y-2 p-3.5">
             {Array.from({ length: 6 }).map((_, idx) => (
@@ -510,15 +515,15 @@ export function TicketQueueTable({
                     data-state={isSelected ? "selected" : undefined}
                     onClick={() => onSelectTicket(ticket)}
                     className={cn(
-                      "h-[52px] cursor-pointer border-b border-border/80 shadow-[inset_4px_0_0_0_transparent] transition-[background-color,box-shadow] duration-200 ease-out hover:bg-teal-soft/75 hover:shadow-[inset_4px_0_0_0_var(--teal)]",
+                      "h-[52px] cursor-pointer border-b border-border/80 shadow-[inset_3px_0_0_0_transparent] transition-[background-color,box-shadow] duration-180 ease-out hover:bg-ochre-soft/50 hover:shadow-[inset_3px_0_0_0_var(--ochre)]",
                       isSelected &&
-                        "bg-teal-soft shadow-[inset_4px_0_0_0_var(--teal)] hover:bg-teal-soft hover:shadow-[inset_4px_0_0_0_var(--teal)]",
+                        "bg-indigo-soft/80 shadow-[inset_3px_0_0_0_var(--indigo)] hover:bg-indigo-soft hover:shadow-[inset_3px_0_0_0_var(--indigo)]",
                     )}
                   >
                     <TableCell className="max-w-[200px] px-3.5 py-1.5">
                       <div className="min-w-0 space-y-0.5">
                         <div className="flex items-center gap-1.5">
-                          <span className="shrink-0 font-mono text-xs font-semibold text-navy">
+                          <span className="shrink-0 font-mono text-xs font-semibold text-indigo">
                             {ticket.ticket_code}
                           </span>
                           <span className="truncate text-[11px] font-medium text-muted-foreground">
@@ -568,7 +573,7 @@ export function TicketQueueTable({
                           e.stopPropagation();
                           onSelectTicket(ticket);
                         }}
-                        className="size-7 rounded-full border-border bg-card text-muted-foreground shadow-xs hover:border-teal-border hover:bg-teal-soft hover:text-teal"
+                        className="size-7 rounded-sm border-border bg-surface text-text-muted shadow-xs hover:border-ochre-border hover:bg-ochre-soft hover:text-ochre-fg"
                       >
                         <Eye className="size-3.5" />
                       </Button>
@@ -618,12 +623,12 @@ export function TicketQueueTable({
                     data-state={isSelected ? "selected" : undefined}
                     onClick={() => onSelectTicket(ticket)}
                     className={cn(
-                      "h-[52px] cursor-pointer border-b border-border/80 shadow-[inset_4px_0_0_0_transparent] transition-[background-color,box-shadow] duration-200 ease-out hover:bg-teal-soft/75 hover:shadow-[inset_4px_0_0_0_var(--teal)]",
+                      "h-[52px] cursor-pointer border-b border-border/80 shadow-[inset_3px_0_0_0_transparent] transition-[background-color,box-shadow] duration-180 ease-out hover:bg-ochre-soft/50 hover:shadow-[inset_3px_0_0_0_var(--ochre)]",
                       isSelected &&
-                        "bg-teal-soft shadow-[inset_4px_0_0_0_var(--teal)] hover:bg-teal-soft hover:shadow-[inset_4px_0_0_0_var(--teal)]",
+                        "bg-indigo-soft/80 shadow-[inset_3px_0_0_0_var(--indigo)] hover:bg-indigo-soft hover:shadow-[inset_3px_0_0_0_var(--indigo)]",
                     )}
                   >
-                    <TableCell className="px-4 py-2 font-mono text-xs font-semibold text-navy">
+                    <TableCell className="px-4 py-2 font-mono text-xs font-semibold text-indigo">
                       {ticket.ticket_code}
                     </TableCell>
 
@@ -668,7 +673,7 @@ export function TicketQueueTable({
                       {ticket.report_count > 1 ? (
                         <Badge
                           variant="outline"
-                          className="gap-1 rounded-full border-teal-border bg-teal-soft font-mono text-[11px] text-teal"
+                          className="gap-1 rounded-full border-ochre-border bg-ochre-soft font-mono text-[11px] text-ochre-fg"
                         >
                           <Users className="size-3" />
                           <span>{ticket.report_count}</span>
@@ -676,7 +681,7 @@ export function TicketQueueTable({
                       ) : (
                         <Badge
                           variant="outline"
-                          className="rounded-full border-border bg-surface-subtle font-mono text-[11px] text-muted-foreground"
+                          className="rounded-full border-border bg-surface-alt font-mono text-[11px] text-text-muted"
                         >
                           {ticket.report_count}
                         </Badge>
@@ -696,7 +701,7 @@ export function TicketQueueTable({
                           e.stopPropagation();
                           onSelectTicket(ticket);
                         }}
-                        className="h-7 gap-1.5 rounded-full border-border bg-card px-3 text-xs font-medium text-foreground shadow-xs hover:border-teal-border hover:bg-teal-soft hover:text-teal"
+                        className="h-7 gap-1.5 rounded-sm border-border bg-surface px-3 text-xs font-medium text-indigo shadow-xs hover:border-ochre-border hover:bg-ochre-soft hover:text-ochre-fg"
                       >
                         <Eye className="size-3" />
                         <span>Inspect</span>

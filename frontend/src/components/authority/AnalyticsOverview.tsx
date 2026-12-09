@@ -50,19 +50,36 @@ const DAMAGE_CLASS_LABELS: Record<string, string> = {
   D40: "D40 Pothole",
 };
 
+const CLASS_BAR_COLORS: Record<string, string> = {
+  D00: "#5D6E96", // Lighter indigo/slate tint
+  D10: "#22305A", // Deep Indigo
+  D20: "#C08A2D", // Muted Ochre
+  D40: "#A75B41", // Earthy Clay
+};
+
 const SEVERITY_ORDER: { key: string; label: string; color: string }[] = [
-  { key: "Low", label: "Low", color: "#E6CA19" },
-  { key: "Medium", label: "Medium", color: "#F59E0B" },
-  { key: "High", label: "High", color: "#EA4318" },
-  { key: "Critical", label: "Critical", color: "#991B1B" },
+  { key: "Low", label: "Low", color: "#5D6E96" },
+  { key: "Medium", label: "Medium", color: "#C08A2D" },
+  { key: "High", label: "High", color: "#A75B41" },
+  { key: "Critical", label: "Critical", color: "#8F4B33" },
 ];
 
 const STATUS_ORDER: { key: string; label: string; color: string }[] = [
-  { key: "PENDING", label: "Pending", color: "#E6CA19" },
-  { key: "IN_PROGRESS", label: "In Progress", color: "#F59E0B" },
-  { key: "NEEDS_REVIEW", label: "Needs Review", color: "#EA4318" },
-  { key: "RESOLVED", label: "Resolved", color: "#0F766E" },
+  { key: "PENDING", label: "Pending", color: "#C08A2D" },
+  { key: "IN_PROGRESS", label: "In Progress", color: "#22305A" },
+  { key: "NEEDS_REVIEW", label: "Needs Review", color: "#A75B41" },
+  { key: "RESOLVED", label: "Resolved", color: "#4B745F" },
 ];
+
+const CHART_TOOLTIP_STYLE = {
+  backgroundColor: "#FCFAF6",
+  borderColor: "#E3DACA",
+  borderRadius: "12px",
+  color: "#26241F",
+  fontSize: "12px",
+  fontFamily: "var(--font-sans)",
+  boxShadow: "0 10px 24px -8px rgba(38, 36, 31, 0.12)",
+};
 
 function buildClassChartData(byClass?: Record<string, number>) {
   const source = byClass ?? {};
@@ -168,7 +185,7 @@ export function AnalyticsSummaryCards({
               Submit a new photo via the{" "}
               <Link
                 href="/citizen"
-                className="font-medium text-teal underline underline-offset-4 hover:text-teal-hover"
+                className="font-medium text-indigo underline underline-offset-4 hover:text-ochre-fg"
               >
                 Citizen Reporting Portal
               </Link>{" "}
@@ -199,38 +216,36 @@ export function AnalyticsSummaryCards({
       value: String(summary.total_tickets),
       subtext: "Recorded city-wide",
       Icon: Layers,
-      topBorderClass: "border-t-[#64748B]",
-      iconClasses: "bg-slate-100 text-slate-700 border-slate-200",
-      valueClasses: "text-navy",
+      topBorderClass: "border-t-indigo",
+      iconClasses: "bg-indigo-soft text-indigo border-indigo-border",
+      valueClasses: "text-indigo",
     },
     {
       label: "High Severity",
       value: String(highSeverityTickets),
       subtext: "High & critical defects",
       Icon: AlertTriangle,
-      topBorderClass: "border-t-severity-critical",
-      iconClasses:
-        "bg-severity-critical-bg text-severity-critical-fg border-severity-critical-border",
-      valueClasses: "text-severity-critical-fg",
+      topBorderClass: "border-t-clay",
+      iconClasses: "bg-clay-soft text-clay-fg border-clay-border",
+      valueClasses: "text-clay-fg",
     },
     {
       label: "In Progress",
       value: String(inProgressTickets),
       subtext: "Active repair crews",
       Icon: Wrench,
-      topBorderClass: "border-t-severity-medium",
-      iconClasses:
-        "bg-severity-medium-bg text-severity-medium-fg border-severity-medium-border",
-      valueClasses: "text-navy",
+      topBorderClass: "border-t-ochre",
+      iconClasses: "bg-ochre-soft text-ochre-fg border-ochre-border",
+      valueClasses: "text-indigo",
     },
     {
       label: "Resolved",
       value: String(resolvedTickets),
       subtext: "Verified completed",
       Icon: CheckCircle2,
-      topBorderClass: "border-t-teal",
-      iconClasses: "bg-teal-soft text-teal border-teal-border",
-      valueClasses: "text-teal",
+      topBorderClass: "border-t-sage",
+      iconClasses: "bg-sage-soft text-sage-fg border-sage-border",
+      valueClasses: "text-sage-fg",
     },
   ];
 
@@ -276,25 +291,25 @@ export function AnalyticsSummaryCards({
               key={label}
               title={subtext}
               className={cn(
-                "flex min-h-[72px] items-center gap-3 rounded-xl border border-border border-t-2 bg-card px-3.5 py-2.5 shadow-card transition-shadow hover:border-x-border-strong hover:border-b-border-strong hover:shadow-card-hover",
+                "flex min-h-[76px] items-center gap-3 rounded-md border border-border border-t-2 bg-surface px-3.5 py-2.5 shadow-card",
                 topBorderClass,
               )}
             >
               <span
                 className={cn(
-                  "flex size-9 shrink-0 items-center justify-center rounded-lg border",
+                  "flex size-9 shrink-0 items-center justify-center rounded-sm border",
                   iconClasses,
                 )}
               >
                 <Icon className="size-4" />
               </span>
               <div className="min-w-0 space-y-0.5">
-                <p className="truncate text-[11px] font-medium text-muted-foreground">
+                <p className="truncate text-[11px] font-medium text-text-muted">
                   {label}
                 </p>
                 <p
                   className={cn(
-                    "font-mono text-2xl leading-none font-bold tracking-tight tabular-nums",
+                    "font-heading text-2xl leading-none font-bold tracking-tight tabular-nums",
                     valueClasses,
                   )}
                 >
@@ -312,8 +327,11 @@ export function AnalyticsSummaryCards({
 export function AnalyticsDistributionCharts({
   summary,
   loading,
-}: Pick<AnalyticsOverviewProps, "summary" | "loading">) {
-  const [chartsExpanded, setChartsExpanded] = useState(false);
+  defaultExpanded = false,
+}: Pick<AnalyticsOverviewProps, "summary" | "loading"> & {
+  defaultExpanded?: boolean;
+}) {
+  const [chartsExpanded, setChartsExpanded] = useState(defaultExpanded);
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
@@ -337,228 +355,243 @@ export function AnalyticsDistributionCharts({
   const statusData = buildStatusChartData(summary.by_status);
 
   return (
-    <section aria-label="Defect distribution charts" className="space-y-3">
-      {/* Slim Toggle Bar */}
-      <div className="flex items-center justify-between rounded-xl border border-border bg-card px-3.5 py-2 shadow-card">
-        <div className="flex items-center gap-2">
-          <span className="flex size-6 items-center justify-center rounded-md border border-border bg-teal-soft text-teal">
-            <BarChart3 className="size-3.5" />
-          </span>
-          <h2 className="text-xs font-semibold tracking-tight text-navy">
-            Defect Distribution Charts
-          </h2>
-        </div>
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          onClick={() => setChartsExpanded((prev) => !prev)}
-          className="h-7 gap-1.5 rounded-full px-3 text-xs font-medium text-muted-foreground hover:bg-surface-subtle hover:text-navy"
-        >
-          {chartsExpanded ? (
-            <>
-              <span>Hide Charts</span>
-              <ChevronUp className="size-3.5" />
-            </>
-          ) : (
-            <>
-              <span>Show Charts</span>
-              <ChevronDown className="size-3.5" />
-            </>
-          )}
-        </Button>
-      </div>
-
-      {chartsExpanded && (
-        <div className="grid gap-3 lg:grid-cols-3">
-          {/* Chart 1: Damage by Class */}
-          <Card
-            size="sm"
-            className="gap-2 rounded-xl border border-border bg-card py-3 shadow-card ring-0"
-          >
-            <CardHeader
-              title="D00 Longitudinal · D10 Transverse · D20 Alligator · D40 Pothole"
-              className="px-3.5 pb-0"
-            >
-              <CardTitle className="text-xs font-semibold text-navy">
-                Damage by Class
+    <section aria-label="Defect distribution charts" className="h-full">
+      <Card className="flex h-full flex-col gap-0 border-border bg-surface py-0 shadow-card">
+        {/* Unified Card Header with Toggle */}
+        <CardHeader className="flex flex-row items-center justify-between gap-2 border-b border-border px-5 py-3.5">
+          <div className="flex items-center gap-2.5">
+            <span className="flex size-7 items-center justify-center rounded-sm border border-ochre-border bg-ochre-soft text-ochre-fg">
+              <BarChart3 className="size-4" />
+            </span>
+            <div>
+              <CardTitle className="font-heading text-sm font-semibold tracking-tight text-indigo">
+                Defect Distribution &amp; Performance Analytics
               </CardTitle>
-            </CardHeader>
-            <CardContent className="px-3.5 pt-1">
-              <div className="h-[180px] w-full min-w-0">
-                {mounted ? (
-                  <ResponsiveContainer width="100%" height={180}>
-                    <BarChart
-                      data={classData}
-                      margin={{ top: 6, right: 8, left: -18, bottom: 0 }}
-                    >
-                      <CartesianGrid
-                        strokeDasharray="3 3"
-                        stroke="#E2E8F0"
-                        vertical={false}
-                      />
-                      <XAxis
-                        dataKey="shortLabel"
-                        tick={{ fontSize: 11, fill: "#475569" }}
-                        axisLine={{ stroke: "#CBD5E1" }}
-                        tickLine={false}
-                      />
-                      <YAxis
-                        allowDecimals={false}
-                        tick={{ fontSize: 11, fill: "#475569" }}
-                        axisLine={false}
-                        tickLine={false}
-                      />
-                      <Tooltip
-                        cursor={{ fill: "#F1F5F9" }}
-                        labelFormatter={(_, payload) => {
-                          const item = payload?.[0]?.payload as
-                            | { name?: string }
-                            | undefined;
-                          return item?.name ?? "";
-                        }}
-                        contentStyle={{
-                          borderRadius: "10px",
-                          borderColor: "#E2E8F0",
-                          fontSize: "12px",
-                          boxShadow: "0 8px 20px -6px rgb(15 30 54 / 0.12)",
-                        }}
-                      />
-                      <Bar
-                        dataKey="count"
-                        name="Tickets"
-                        fill="#0F1E36"
-                        radius={[6, 6, 0, 0]}
-                        maxBarSize={38}
-                      />
-                    </BarChart>
-                  </ResponsiveContainer>
-                ) : (
-                  <Skeleton className="h-[180px] w-full rounded-lg" />
-                )}
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* Chart 2: Tickets by Severity */}
-          <Card
+              <p className="text-[11px] text-text-muted">
+                Live breakdown by defect class, AI severity, and workflow stage.
+              </p>
+            </div>
+          </div>
+          <Button
+            type="button"
+            variant="ghost"
             size="sm"
-            className="gap-2 rounded-xl border border-border bg-card py-3 shadow-card ring-0"
+            onClick={() => setChartsExpanded((prev) => !prev)}
+            className="h-7 gap-1.5 rounded-sm border-transparent px-2.5 text-xs font-medium text-text-muted hover:bg-surface-alt hover:text-indigo"
           >
-            <CardHeader
-              title="AI severity breakdown across Low, Medium, High, and Critical"
-              className="px-3.5 pb-0"
-            >
-              <CardTitle className="text-xs font-semibold text-navy">
-                Tickets by Severity
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="px-3.5 pt-1">
-              <div className="h-[180px] w-full min-w-0">
-                {mounted ? (
-                  <ResponsiveContainer width="100%" height={180}>
-                    <BarChart
-                      data={severityData}
-                      margin={{ top: 6, right: 8, left: -18, bottom: 0 }}
-                    >
-                      <CartesianGrid
-                        strokeDasharray="3 3"
-                        stroke="#E2E8F0"
-                        vertical={false}
-                      />
-                      <XAxis
-                        dataKey="name"
-                        tick={{ fontSize: 11, fill: "#475569" }}
-                        axisLine={{ stroke: "#CBD5E1" }}
-                        tickLine={false}
-                      />
-                      <YAxis
-                        allowDecimals={false}
-                        tick={{ fontSize: 11, fill: "#475569" }}
-                        axisLine={false}
-                        tickLine={false}
-                      />
-                      <Tooltip
-                        cursor={{ fill: "#F1F5F9" }}
-                        contentStyle={{
-                          borderRadius: "10px",
-                          borderColor: "#E2E8F0",
-                          fontSize: "12px",
-                          boxShadow: "0 8px 20px -6px rgb(15 30 54 / 0.12)",
-                        }}
-                      />
-                      <Bar
-                        dataKey="count"
-                        name="Tickets"
-                        radius={[6, 6, 0, 0]}
-                        maxBarSize={38}
+            {chartsExpanded ? (
+              <>
+                <span>Hide Charts</span>
+                <ChevronUp className="size-3.5" />
+              </>
+            ) : (
+              <>
+                <span>Show Charts</span>
+                <ChevronDown className="size-3.5" />
+              </>
+            )}
+          </Button>
+        </CardHeader>
+
+        {chartsExpanded && (
+          <CardContent className="flex flex-1 flex-col gap-4 p-5">
+            {/* Top Row: 2 Spacious Side-by-Side Charts */}
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              {/* Chart 1: Damage by Class */}
+              <div className="rounded-md border border-border bg-paper/55 p-3.5">
+                <div className="mb-2 flex items-baseline justify-between gap-2">
+                  <h3 className="font-heading text-xs font-semibold text-indigo">
+                    Damage by Class
+                  </h3>
+                  <span className="text-[10px] text-text-muted">
+                    D00 · D10 · D20 · D40
+                  </span>
+                </div>
+                <div className="h-[195px] w-full min-w-0">
+                  {mounted ? (
+                    <ResponsiveContainer width="100%" height={195}>
+                      <BarChart
+                        data={classData}
+                        margin={{ top: 8, right: 8, left: -18, bottom: 0 }}
                       >
-                        {severityData.map((entry) => (
-                          <Cell key={entry.name} fill={entry.color} />
-                        ))}
-                      </Bar>
-                    </BarChart>
-                  </ResponsiveContainer>
-                ) : (
-                  <Skeleton className="h-[180px] w-full rounded-lg" />
-                )}
+                        <CartesianGrid
+                          strokeDasharray="3 3"
+                          stroke="#E3DACA"
+                          vertical={false}
+                        />
+                        <XAxis
+                          dataKey="shortLabel"
+                          tick={{
+                            fontSize: 11,
+                            fill: "#6B655A",
+                            fontFamily: "var(--font-sans)",
+                          }}
+                          axisLine={{ stroke: "#E3DACA" }}
+                          tickLine={false}
+                        />
+                        <YAxis
+                          allowDecimals={false}
+                          tick={{
+                            fontSize: 11,
+                            fill: "#6B655A",
+                            fontFamily: "var(--font-sans)",
+                          }}
+                          axisLine={false}
+                          tickLine={false}
+                        />
+                        <Tooltip
+                          cursor={{ fill: "#F1EBDF" }}
+                          labelFormatter={(_, payload) => {
+                            const item = payload?.[0]?.payload as
+                              | { name?: string }
+                              | undefined;
+                            return item?.name ?? "";
+                          }}
+                          contentStyle={CHART_TOOLTIP_STYLE}
+                        />
+                        <Bar
+                          dataKey="count"
+                          name="Tickets"
+                          fill="#22305A"
+                          radius={[6, 6, 0, 0]}
+                          maxBarSize={42}
+                        >
+                          {classData.map((entry) => (
+                            <Cell
+                              key={entry.code}
+                              fill={CLASS_BAR_COLORS[entry.code] ?? "#22305A"}
+                            />
+                          ))}
+                        </Bar>
+                      </BarChart>
+                    </ResponsiveContainer>
+                  ) : (
+                    <Skeleton className="h-[195px] w-full rounded-sm" />
+                  )}
+                </div>
               </div>
-            </CardContent>
-          </Card>
 
-          {/* Chart 3: Tickets by Status */}
-          <Card
-            size="sm"
-            className="gap-2 rounded-xl border border-border bg-card py-3 shadow-card ring-0"
-          >
-            <CardHeader
-              title="Workflow distribution across municipal repair stages"
-              className="px-3.5 pb-0"
-            >
-              <CardTitle className="text-xs font-semibold text-navy">
-                Tickets by Status
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="px-3.5 pt-1">
-              <div className="h-[180px] w-full min-w-0">
+              {/* Chart 2: Tickets by Severity */}
+              <div className="rounded-md border border-border bg-paper/55 p-3.5">
+                <div className="mb-2 flex items-baseline justify-between gap-2">
+                  <h3 className="font-heading text-xs font-semibold text-indigo">
+                    Tickets by Severity
+                  </h3>
+                  <span className="text-[10px] text-text-muted">
+                    Low → Critical
+                  </span>
+                </div>
+                <div className="h-[195px] w-full min-w-0">
+                  {mounted ? (
+                    <ResponsiveContainer width="100%" height={195}>
+                      <BarChart
+                        data={severityData}
+                        margin={{ top: 8, right: 8, left: -18, bottom: 0 }}
+                      >
+                        <CartesianGrid
+                          strokeDasharray="3 3"
+                          stroke="#E3DACA"
+                          vertical={false}
+                        />
+                        <XAxis
+                          dataKey="name"
+                          tick={{
+                            fontSize: 11,
+                            fill: "#6B655A",
+                            fontFamily: "var(--font-sans)",
+                          }}
+                          axisLine={{ stroke: "#E3DACA" }}
+                          tickLine={false}
+                        />
+                        <YAxis
+                          allowDecimals={false}
+                          tick={{
+                            fontSize: 11,
+                            fill: "#6B655A",
+                            fontFamily: "var(--font-sans)",
+                          }}
+                          axisLine={false}
+                          tickLine={false}
+                        />
+                        <Tooltip
+                          cursor={{ fill: "#F1EBDF" }}
+                          contentStyle={CHART_TOOLTIP_STYLE}
+                        />
+                        <Bar
+                          dataKey="count"
+                          name="Tickets"
+                          radius={[6, 6, 0, 0]}
+                          maxBarSize={42}
+                        >
+                          {severityData.map((entry) => (
+                            <Cell key={entry.name} fill={entry.color} />
+                          ))}
+                        </Bar>
+                      </BarChart>
+                    </ResponsiveContainer>
+                  ) : (
+                    <Skeleton className="h-[195px] w-full rounded-sm" />
+                  )}
+                </div>
+              </div>
+            </div>
+
+            {/* Bottom Row: Full-Width Horizontal Bar Chart for Workflow Status (Zero Label Overlap) */}
+            <div className="flex-1 rounded-md border border-border bg-paper/55 p-3.5">
+              <div className="mb-2 flex items-baseline justify-between gap-2">
+                <h3 className="font-heading text-xs font-semibold text-indigo">
+                  Tickets by Workflow Status
+                </h3>
+                <span className="text-[10px] text-text-muted">
+                  Municipal repair stages
+                </span>
+              </div>
+              <div className="h-[175px] w-full min-w-0">
                 {mounted ? (
-                  <ResponsiveContainer width="100%" height={180}>
+                  <ResponsiveContainer width="100%" height={175}>
                     <BarChart
                       data={statusData}
-                      margin={{ top: 6, right: 8, left: -18, bottom: 0 }}
+                      layout="vertical"
+                      margin={{ top: 4, right: 20, left: 6, bottom: 4 }}
                     >
                       <CartesianGrid
                         strokeDasharray="3 3"
-                        stroke="#E2E8F0"
-                        vertical={false}
+                        stroke="#E3DACA"
+                        horizontal={false}
                       />
                       <XAxis
-                        dataKey="name"
-                        tick={{ fontSize: 10, fill: "#475569" }}
-                        axisLine={{ stroke: "#CBD5E1" }}
+                        type="number"
+                        allowDecimals={false}
+                        tick={{
+                          fontSize: 11,
+                          fill: "#6B655A",
+                          fontFamily: "var(--font-sans)",
+                        }}
+                        axisLine={{ stroke: "#E3DACA" }}
                         tickLine={false}
-                        interval={0}
                       />
                       <YAxis
-                        allowDecimals={false}
-                        tick={{ fontSize: 11, fill: "#475569" }}
+                        type="category"
+                        dataKey="name"
+                        width={92}
+                        tick={{
+                          fontSize: 11,
+                          fill: "#26241F",
+                          fontFamily: "var(--font-sans)",
+                          fontWeight: 500,
+                        }}
                         axisLine={false}
                         tickLine={false}
                       />
                       <Tooltip
-                        cursor={{ fill: "#F1F5F9" }}
-                        contentStyle={{
-                          borderRadius: "10px",
-                          borderColor: "#E2E8F0",
-                          fontSize: "12px",
-                          boxShadow: "0 8px 20px -6px rgb(15 30 54 / 0.12)",
-                        }}
+                        cursor={{ fill: "#F1EBDF" }}
+                        contentStyle={CHART_TOOLTIP_STYLE}
                       />
                       <Bar
                         dataKey="count"
                         name="Tickets"
-                        radius={[6, 6, 0, 0]}
-                        maxBarSize={38}
+                        radius={[0, 6, 6, 0]}
+                        barSize={22}
                       >
                         {statusData.map((entry) => (
                           <Cell key={entry.name} fill={entry.color} />
@@ -567,13 +600,13 @@ export function AnalyticsDistributionCharts({
                     </BarChart>
                   </ResponsiveContainer>
                 ) : (
-                  <Skeleton className="h-[180px] w-full rounded-lg" />
+                  <Skeleton className="h-[175px] w-full rounded-sm" />
                 )}
               </div>
-            </CardContent>
-          </Card>
-        </div>
-      )}
+            </div>
+          </CardContent>
+        )}
+      </Card>
     </section>
   );
 }
