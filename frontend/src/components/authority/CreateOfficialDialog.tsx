@@ -114,8 +114,8 @@ export function CreateOfficialDialog({
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2 text-base font-semibold text-foreground">
-            <ShieldCheck className="size-4 text-teal" />
+          <DialogTitle className="flex items-center gap-2 font-heading text-base font-semibold text-indigo">
+            <ShieldCheck className="size-4 text-ochre" />
             <span>Add Official Account</span>
           </DialogTitle>
           <DialogDescription className="text-xs text-muted-foreground">
@@ -127,21 +127,21 @@ export function CreateOfficialDialog({
         {error && (
           <Alert
             variant="destructive"
-            className="border-severity-critical-border bg-severity-critical-bg text-severity-critical-fg"
+            className="border-clay-border bg-clay-soft text-clay-fg"
           >
             <AlertCircle className="size-4" />
             <AlertTitle>Could not create official</AlertTitle>
-            <AlertDescription className="text-severity-critical-fg/90">
+            <AlertDescription className="text-clay-fg/90">
               {error}
             </AlertDescription>
           </Alert>
         )}
 
         {createdOfficial && (
-          <Alert className="border-status-resolved-border bg-status-resolved-bg text-status-resolved-fg">
-            <CheckCircle2 className="size-4 text-status-resolved-fg" />
+          <Alert className="border-sage-border bg-sage-soft text-sage-fg">
+            <CheckCircle2 className="size-4 text-sage" />
             <AlertTitle>Official account created</AlertTitle>
-            <AlertDescription className="text-status-resolved-fg/90">
+            <AlertDescription className="text-sage-fg/90">
               Created <span className="font-semibold">{createdOfficial.full_name}</span>{" "}
               ({createdOfficial.email})
               {createdOfficial.department
@@ -165,7 +165,7 @@ export function CreateOfficialDialog({
               onChange={(e) => setFullName(e.target.value)}
               placeholder="e.g. Inspector Bilal Ahmed"
               disabled={submitting}
-              className="h-10 bg-white"
+              className="h-10 bg-surface"
             />
           </div>
 
@@ -180,7 +180,7 @@ export function CreateOfficialDialog({
               onChange={(e) => setEmail(e.target.value)}
               placeholder="official@rda.gov.pk"
               disabled={submitting}
-              className="h-10 bg-white"
+              className="h-10 bg-surface"
             />
           </div>
 
@@ -195,7 +195,7 @@ export function CreateOfficialDialog({
               onChange={(e) => setDepartment(e.target.value)}
               placeholder="e.g. RDA Rawalpindi"
               disabled={submitting}
-              className="h-10 bg-white"
+              className="h-10 bg-surface"
             />
           </div>
 
@@ -213,13 +213,13 @@ export function CreateOfficialDialog({
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="6 to 72 characters"
                 disabled={submitting}
-                className="h-10 bg-white pr-10"
+                className="h-10 bg-surface pr-10"
               />
               <button
                 type="button"
                 onClick={() => setShowPassword((prev) => !prev)}
                 aria-label={showPassword ? "Hide password" : "Show password"}
-                className="absolute top-1/2 right-2.5 -translate-y-1/2 cursor-pointer rounded-md p-1 text-muted-foreground transition-[color,background-color,transform] duration-200 ease-out hover:scale-110 hover:bg-teal-soft hover:text-teal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal/50 motion-reduce:hover:scale-100"
+                className="absolute top-1/2 right-2.5 -translate-y-1/2 cursor-pointer rounded-sm p-1 text-text-muted transition-colors duration-180 hover:bg-surface-alt hover:text-indigo focus-visible:outline-none"
               >
                 {showPassword ? (
                   <EyeOff className="size-4" />
@@ -244,7 +244,7 @@ export function CreateOfficialDialog({
             type="submit"
             form="create-official-form"
             disabled={submitting}
-            className="gap-1.5 bg-teal text-teal-foreground hover:bg-teal-hover"
+            className="gap-1.5"
           >
             {submitting ? (
               <>

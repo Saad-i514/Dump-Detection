@@ -31,7 +31,7 @@ function SessionCheckLoader({ label = "Checking your session…" }: { label?: st
   return (
     <div className="mx-auto flex min-h-[60vh] max-w-md items-center justify-center px-4 py-12">
       <div className="flex flex-col items-center gap-3 text-center text-muted-foreground">
-        <Loader2 className="size-6 animate-spin text-teal" />
+        <Loader2 className="size-6 animate-spin text-ochre" />
         <p className="text-sm font-medium">{label}</p>
       </div>
     </div>

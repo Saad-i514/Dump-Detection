@@ -58,8 +58,8 @@ export function ProfileAvatar({
       className={cn(
         "inline-flex shrink-0 items-center justify-center rounded-full font-semibold tracking-tight select-none shadow-xs",
         isOfficial
-          ? "bg-teal text-white ring-2 ring-teal-border/70"
-          : "bg-navy text-white ring-2 ring-teal/65",
+          ? "bg-ochre text-on-dark ring-2 ring-ochre-border/80"
+          : "bg-indigo text-on-dark ring-2 ring-ochre/65",
         SIZE_CLASSES[size],
         className,
       )}

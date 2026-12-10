@@ -39,16 +39,12 @@ const PIPELINE_STEPS = [
 export default function HomePage() {
   return (
     <div className="mx-auto flex w-full max-w-[1100px] flex-col gap-4 px-4 py-5 sm:gap-5 sm:px-6 sm:py-6">
-      {/* Light Two-Column Hero Section */}
-      <section className="relative overflow-hidden rounded-2xl border border-border bg-card px-5 py-5 shadow-card sm:px-7 sm:py-6">
-        {/* Subtle light teal-to-navy tint + faint map grid */}
+      {/* Editorial Two-Column Hero Section */}
+      <section className="relative overflow-hidden rounded-md border border-border bg-surface px-5 py-6 shadow-card sm:px-7 sm:py-7">
+        {/* Subtle warm ochre & indigo tint */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top_left,oklch(0.511_0.096_186.391_/_0.07),transparent_55%),radial-gradient(ellipse_at_bottom_right,oklch(0.232_0.044_256.8_/_0.05),transparent_55%)]"
-        />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_right,rgb(15_30_54_/_0.035)_1px,transparent_1px),linear-gradient(to_bottom,rgb(15_30_54_/_0.035)_1px,transparent_1px)] bg-[size:28px_28px] [mask-image:radial-gradient(ellipse_85%_80%_at_35%_50%,#000_35%,transparent_100%)]"
+          className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top_left,rgba(192,138,45,0.07),transparent_55%),radial-gradient(ellipse_at_bottom_right,rgba(34,48,90,0.06),transparent_55%)]"
         />
 
         <div className="relative grid items-center gap-6 lg:grid-cols-12 lg:gap-7">
@@ -57,33 +53,33 @@ export default function HomePage() {
             <div className="animate-hero-1 space-y-2.5">
               <Badge
                 variant="outline"
-                className="rounded-full border-teal-border bg-teal-soft px-3 py-0.5 text-[11px] font-medium text-teal"
+                className="rounded-full border-ochre-border bg-ochre-soft px-3 py-0.5 text-[11px] font-medium text-ochre-fg"
               >
                 Civic Infrastructure Intelligence
               </Badge>
 
-              <h1 className="text-2xl leading-[1.16] font-bold tracking-tight text-navy sm:text-3xl lg:text-[2rem]">
+              <h1 className="font-heading text-2xl leading-[1.16] font-semibold tracking-tight text-indigo sm:text-3xl lg:text-[2.1rem]">
                 AI-Powered Road Damage Detection &amp; Maintenance Prioritization
               </h1>
             </div>
 
-            <p className="animate-hero-2 max-w-lg text-xs leading-relaxed text-muted-foreground sm:text-sm">
+            <p className="animate-hero-2 max-w-lg text-xs leading-relaxed text-text-muted sm:text-sm">
               Connect citizen road reports with automated AI defect scoring so
               municipal teams can prioritize hazards and track repairs live.
             </p>
 
             <div className="animate-hero-3 w-full pt-0.5">
               <QuickTicketLookup />
-              <p className="mt-1.5 text-[11px] text-subtle-foreground">
+              <p className="mt-1.5 text-[11px] text-text-muted">
                 Already submitted a report? Enter your ticket code or numeric ID
                 to jump straight to its live status.
               </p>
             </div>
           </div>
 
-          {/* Right Column: Bright Road Photo Card with Light Frosted Badges */}
+          {/* Right Column: Road Photo Card with Warm Surface Badges */}
           <div className="animate-hero-media lg:col-span-5">
-            <div className="relative overflow-hidden rounded-2xl border border-border-strong bg-card shadow-card">
+            <div className="relative overflow-hidden rounded-md border border-border bg-surface shadow-card">
               <Image
                 src="/hero-road.jpg"
                 alt="Road damage detected by RoadWatch"
@@ -93,29 +89,23 @@ export default function HomePage() {
                 className="h-48 w-full object-cover sm:h-56 lg:h-[268px]"
               />
 
-              {/* Very faint white edge vignette only — keeps photo bright and natural */}
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_70%,rgb(255_255_255_/_0.28)_100%)]"
-              />
-
               {/* Top-Left Floating Badge: AI Detection */}
-              <div className="absolute top-2.5 left-2.5 inline-flex max-w-[calc(100%-1.25rem)] items-center gap-1.5 rounded-full border border-slate-200/90 bg-white/90 px-2.5 py-1 text-[11px] font-medium text-navy shadow-xs backdrop-blur-sm">
-                <span className="size-2 shrink-0 rounded-full bg-severity-high" />
+              <div className="absolute top-2.5 left-2.5 inline-flex max-w-[calc(100%-1.25rem)] items-center gap-1.5 rounded-full border border-border bg-surface/95 px-2.5 py-1 text-[11px] font-medium text-indigo shadow-xs backdrop-blur-sm">
+                <span className="size-2 shrink-0 rounded-full bg-clay" />
                 <span className="truncate">
                   AI detected: Pothole - High severity
                 </span>
               </div>
 
               {/* Bottom-Left Floating Badge: Crew Dispatched */}
-              <div className="absolute bottom-2.5 left-2.5 inline-flex items-center gap-1.5 rounded-full border border-slate-200/90 bg-white/90 px-2.5 py-1 text-[11px] font-medium text-navy shadow-xs backdrop-blur-sm">
-                <span className="size-2 shrink-0 rounded-full bg-navy" />
+              <div className="absolute bottom-2.5 left-2.5 inline-flex items-center gap-1.5 rounded-full border border-border bg-surface/95 px-2.5 py-1 text-[11px] font-medium text-indigo shadow-xs backdrop-blur-sm">
+                <span className="size-2 shrink-0 rounded-full bg-indigo" />
                 <span>Crew dispatched</span>
               </div>
 
               {/* Bottom-Right Floating Badge: Active Defects */}
-              <div className="absolute right-2.5 bottom-2.5 inline-flex items-center gap-1.5 rounded-full border border-slate-200/90 bg-white/90 px-2.5 py-1 text-[11px] font-medium text-navy shadow-xs backdrop-blur-sm">
-                <span className="size-2 shrink-0 rounded-full bg-teal" />
+              <div className="absolute right-2.5 bottom-2.5 inline-flex items-center gap-1.5 rounded-full border border-border bg-surface/95 px-2.5 py-1 text-[11px] font-medium text-indigo shadow-xs backdrop-blur-sm">
+                <span className="size-2 shrink-0 rounded-full bg-ochre" />
                 <span>7 active defects</span>
               </div>
             </div>
@@ -128,17 +118,17 @@ export default function HomePage() {
         aria-label="Portal selection"
         className="grid gap-4 md:grid-cols-2"
       >
-        <div className="group flex flex-col justify-between gap-4 rounded-2xl border border-border bg-card p-5 shadow-card transition-[transform,border-color,box-shadow,background-color] duration-250 ease-out hover:-translate-y-1.5 hover:scale-[1.02] hover:border-teal hover:shadow-card-hover motion-reduce:hover:translate-y-0 motion-reduce:hover:scale-100">
+        <div className="group flex flex-col justify-between gap-4 rounded-md border border-border bg-surface p-5 shadow-card transition-[transform,border-color,box-shadow] duration-200 ease-out hover:-translate-y-0.5 hover:border-ochre-border hover:shadow-card-hover motion-reduce:hover:translate-y-0">
           <div className="space-y-2.5">
             <div className="flex items-center gap-3">
-              <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-navy text-white shadow-xs transition-[transform,background-color] duration-200 ease-out group-hover:scale-110 group-hover:-rotate-3 group-hover:bg-teal motion-reduce:group-hover:scale-100 motion-reduce:group-hover:rotate-0">
+              <div className="flex size-9 shrink-0 items-center justify-center rounded-sm bg-indigo text-on-dark shadow-xs">
                 <Users className="size-4" />
               </div>
-              <h2 className="text-base font-semibold tracking-tight text-navy transition-colors duration-200 group-hover:text-teal sm:text-lg">
+              <h2 className="font-heading text-lg font-semibold tracking-tight text-indigo">
                 Citizen Reporting Portal
               </h2>
             </div>
-            <p className="line-clamp-2 text-xs leading-relaxed text-muted-foreground sm:text-[13px]">
+            <p className="line-clamp-2 text-xs leading-relaxed text-text-muted sm:text-[13px]">
               Submit road damage photos with GPS pins, review instant AI defect
               detection, and track municipal repair progress in real time.
             </p>
@@ -149,26 +139,26 @@ export default function HomePage() {
               href="/citizen"
               className={cn(
                 buttonVariants({ variant: "default", size: "default" }),
-                "h-9 w-full justify-between rounded-full px-4 text-xs font-medium shadow-xs sm:w-auto sm:gap-2.5",
+                "h-9 w-full justify-between rounded-sm px-4 text-xs font-medium shadow-xs sm:w-auto sm:gap-2.5",
               )}
             >
               <span>Open Citizen Portal</span>
-              <ArrowRight className="size-3.5 transition-transform duration-200 ease-out group-hover:translate-x-1.5 motion-reduce:group-hover:translate-x-0" />
+              <ArrowRight className="size-3.5" />
             </Link>
           </div>
         </div>
 
-        <div className="group flex flex-col justify-between gap-4 rounded-2xl border border-border bg-card p-5 shadow-card transition-[transform,border-color,box-shadow,background-color] duration-250 ease-out hover:-translate-y-1.5 hover:scale-[1.02] hover:border-teal hover:shadow-card-hover motion-reduce:hover:translate-y-0 motion-reduce:hover:scale-100">
+        <div className="group flex flex-col justify-between gap-4 rounded-md border border-border bg-surface p-5 shadow-card transition-[transform,border-color,box-shadow] duration-200 ease-out hover:-translate-y-0.5 hover:border-ochre-border hover:shadow-card-hover motion-reduce:hover:translate-y-0">
           <div className="space-y-2.5">
             <div className="flex items-center gap-3">
-              <div className="flex size-9 shrink-0 items-center justify-center rounded-xl border border-teal-border bg-teal-soft text-teal shadow-xs transition-[transform,background-color,color] duration-200 ease-out group-hover:scale-110 group-hover:-rotate-3 group-hover:bg-teal group-hover:text-white motion-reduce:group-hover:scale-100 motion-reduce:group-hover:rotate-0">
+              <div className="flex size-9 shrink-0 items-center justify-center rounded-sm border border-ochre-border bg-ochre-soft text-ochre-fg shadow-xs">
                 <ShieldCheck className="size-4" />
               </div>
-              <h2 className="text-base font-semibold tracking-tight text-navy transition-colors duration-200 group-hover:text-teal sm:text-lg">
+              <h2 className="font-heading text-lg font-semibold tracking-tight text-indigo">
                 Authority Control Center
               </h2>
             </div>
-            <p className="line-clamp-2 text-xs leading-relaxed text-muted-foreground sm:text-[13px]">
+            <p className="line-clamp-2 text-xs leading-relaxed text-text-muted sm:text-[13px]">
               Explore the city-wide GIS defect map, triage prioritized repair
               queues, inspect severity analytics, and dispatch field crews.
             </p>
@@ -179,11 +169,11 @@ export default function HomePage() {
               href="/authority"
               className={cn(
                 buttonVariants({ variant: "outline", size: "default" }),
-                "h-9 w-full justify-between rounded-full border-border-strong bg-card px-4 text-xs font-medium text-navy shadow-xs hover:border-teal hover:bg-teal hover:text-white hover:shadow-button-hover sm:w-auto sm:gap-2.5",
+                "h-9 w-full justify-between rounded-sm px-4 text-xs font-medium sm:w-auto sm:gap-2.5",
               )}
             >
               <span>Open Authority Dashboard</span>
-              <ArrowRight className="size-3.5 transition-transform duration-200 ease-out group-hover:translate-x-1.5 motion-reduce:group-hover:translate-x-0" />
+              <ArrowRight className="size-3.5" />
             </Link>
           </div>
         </div>
@@ -192,10 +182,10 @@ export default function HomePage() {
       {/* Slim 3-Column Workflow Strip */}
       <section
         aria-label="How RoadWatch works"
-        className="rounded-2xl border border-border bg-card px-4 py-3.5 shadow-card sm:px-5"
+        className="rounded-md border border-border bg-surface px-4 py-4 shadow-card sm:px-5"
       >
-        <div className="mb-2.5 flex items-center justify-between">
-          <h2 className="text-[11px] font-semibold tracking-wider text-subtle-foreground uppercase">
+        <div className="mb-3 flex items-center justify-between">
+          <h2 className="font-sans text-[11px] font-semibold tracking-wider text-text-muted uppercase">
             End-to-End Maintenance Workflow
           </h2>
         </div>
@@ -211,19 +201,19 @@ export default function HomePage() {
                 idx === 2 && "md:pl-4",
               )}
             >
-              <div className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-border bg-surface-subtle text-navy">
-                <Icon className="size-3.5 text-teal" />
+              <div className="flex size-8 shrink-0 items-center justify-center rounded-sm border border-border bg-surface-alt text-indigo">
+                <Icon className="size-3.5 text-ochre" />
               </div>
               <div className="min-w-0">
                 <div className="flex items-center gap-1.5">
-                  <span className="font-mono text-[11px] font-semibold text-teal">
+                  <span className="font-mono text-[11px] font-semibold text-ochre-fg">
                     {step}
                   </span>
-                  <h3 className="truncate text-xs font-semibold text-navy">
+                  <h3 className="font-sans truncate text-xs font-semibold text-indigo">
                     {title}
                   </h3>
                 </div>
-                <p className="truncate text-[11px] text-muted-foreground">
+                <p className="truncate text-[11px] text-text-muted">
                   {description}
                 </p>
               </div>

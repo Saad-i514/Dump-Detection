@@ -5,7 +5,6 @@ import { Camera, Search, Video } from "lucide-react";
 import { ImageReportForm } from "@/components/citizen/ImageReportForm";
 import { TicketTracker } from "@/components/citizen/TicketTracker";
 import { VideoReportForm } from "@/components/citizen/VideoReportForm";
-import { PageHeader } from "@/components/layout/PageHeader";
 import {
   Tabs,
   TabsContent,
@@ -23,7 +22,7 @@ function resolveTab(rawTab: string | null): CitizenTab {
 }
 
 const HEADER_TAB_TRIGGER_CLASS =
-  "relative z-10 h-auto flex-1 cursor-pointer gap-1.5 rounded-full border-0 bg-transparent px-3.5 py-1.5 text-xs font-medium text-slate-200 transition-[color,background-color,transform] duration-200 ease-out hover:bg-white/15 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal focus-visible:ring-offset-1 focus-visible:ring-offset-navy active:scale-[0.96] motion-reduce:active:scale-100 data-active:bg-transparent data-active:text-white data-active:shadow-none data-active:hover:bg-transparent [&_svg]:transition-transform [&_svg]:duration-200 hover:[&_svg]:scale-110 motion-reduce:hover:[&_svg]:scale-100 sm:flex-none";
+  "relative z-10 h-auto flex-1 cursor-pointer gap-1.5 rounded-sm border-0 bg-transparent px-3.5 py-2 text-xs font-medium text-text-muted transition-colors duration-180 ease-out hover:text-indigo focus-visible:outline-none data-active:bg-transparent data-active:text-on-dark data-active:shadow-none data-active:hover:bg-transparent sm:flex-none";
 
 export function CitizenPortalTabs() {
   const router = useRouter();
@@ -58,14 +57,22 @@ export function CitizenPortalTabs() {
     <Tabs
       value={activeTab}
       onValueChange={handleTabChange}
-      className="min-h-full gap-0 bg-background"
+      className="min-h-full gap-0 bg-paper"
     >
-      <PageHeader
-        title="Citizen Reporting & Tracking Portal"
-        subtitle="Submit road damage reports and track existing ticket progress."
-        actions={
-          <TabsList className="relative inline-flex h-auto w-full flex-wrap items-center gap-1 rounded-2xl border border-white/15 bg-white/10 p-1 text-slate-200 group-data-horizontal/tabs:h-auto sm:w-auto sm:rounded-full">
-            <TabsIndicator className="rounded-full bg-teal ring-1 ring-white/25" />
+      {/* Dedicated Editorial Header Band */}
+      <div className="border-b border-border bg-surface">
+        <header className="mx-auto flex w-full max-w-[1320px] flex-col gap-4 px-4 py-5 sm:px-6 lg:flex-row lg:items-center lg:justify-between lg:py-6">
+          <div className="min-w-0 space-y-1">
+            <h1 className="font-heading text-2xl leading-tight font-semibold tracking-tight text-indigo sm:text-3xl">
+              Citizen Reporting &amp; Tracking Portal
+            </h1>
+            <p className="max-w-2xl text-sm leading-relaxed text-text-muted">
+              Submit road damage reports and track existing ticket progress.
+            </p>
+          </div>
+
+          <TabsList className="relative inline-flex h-auto w-full flex-wrap items-center gap-1 rounded-md border border-border bg-surface-alt p-1 text-text-muted group-data-horizontal/tabs:h-auto sm:w-auto">
+            <TabsIndicator className="rounded-sm bg-indigo ring-1 ring-ochre/70 shadow-xs" />
             <TabsTrigger value="report" className={HEADER_TAB_TRIGGER_CLASS}>
               <Camera className="size-3.5" />
               <span>Report Road Damage</span>
@@ -81,10 +88,11 @@ export function CitizenPortalTabs() {
               <span>Video Inspection</span>
             </TabsTrigger>
           </TabsList>
-        }
-      />
+        </header>
+      </div>
 
-      <div className="mx-auto w-full max-w-[1440px] space-y-6 px-4 py-5 sm:px-5">
+      {/* Main Content Container */}
+      <div className="mx-auto w-full max-w-[1320px] px-4 py-6 sm:px-6 lg:py-7">
         <TabsContent value="report" className="mt-0">
           <ImageReportForm onTrackTicket={handleTrackTicket} />
         </TabsContent>

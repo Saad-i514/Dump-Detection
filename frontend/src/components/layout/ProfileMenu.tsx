@@ -100,8 +100,8 @@ export function ProfileMenu({
         title={`${name} (${roleLabel})`}
         onClick={() => setOpen((prev) => !prev)}
         className={cn(
-          "group inline-flex cursor-pointer items-center justify-center rounded-full p-0.5 transition-[transform,box-shadow,background-color] duration-200 ease-out hover:-translate-y-0.5 hover:scale-105 hover:shadow-teal-glow focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal focus-visible:ring-offset-2 focus-visible:ring-offset-navy active:translate-y-0 active:scale-95 motion-reduce:hover:translate-y-0 motion-reduce:hover:scale-100 motion-reduce:active:scale-100",
-          open && "ring-2 ring-teal ring-offset-2 ring-offset-navy",
+          "group inline-flex cursor-pointer items-center justify-center rounded-full p-0.5 transition-[transform,box-shadow,background-color] duration-200 ease-out hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ochre focus-visible:ring-offset-2 focus-visible:ring-offset-indigo active:scale-95 motion-reduce:hover:scale-100 motion-reduce:active:scale-100",
+          open && "ring-2 ring-ochre ring-offset-2 ring-offset-indigo",
         )}
       >
         <ProfileAvatar
@@ -112,8 +112,8 @@ export function ProfileMenu({
           className={cn(
             compact ? "size-7 text-[11px]" : "size-8 text-xs",
             isOfficial
-              ? "bg-teal text-white ring-2 ring-white/30 group-hover:ring-white/75"
-              : "bg-navy-hover text-white ring-2 ring-teal/80 group-hover:bg-teal group-hover:ring-white/75",
+              ? "bg-ochre text-on-dark ring-2 ring-on-dark/25 group-hover:ring-on-dark/70"
+              : "bg-indigo-hover text-on-dark ring-2 ring-ochre/80 group-hover:bg-ochre group-hover:ring-on-dark/70",
           )}
         />
       </button>
@@ -125,14 +125,14 @@ export function ProfileMenu({
           role="menu"
           aria-label="User account menu"
           onKeyDown={handleMenuKeyDown}
-          className="animate-tab-enter absolute right-0 z-50 mt-2 w-72 max-w-[calc(100vw-2rem)] origin-top-right overflow-hidden rounded-2xl border border-border bg-card text-foreground shadow-overlay"
+          className="animate-tab-enter absolute right-0 z-50 mt-2 w-72 max-w-[calc(100vw-2rem)] origin-top-right overflow-hidden rounded-md border border-border bg-surface text-charcoal shadow-overlay"
         >
           {/* User Identity Header */}
-          <div className="flex items-center gap-3 border-b border-border/80 bg-surface-subtle/50 px-4 py-3.5">
+          <div className="flex items-center gap-3 border-b border-border bg-surface-alt/70 px-4 py-3.5">
             <ProfileAvatar name={name} email={email} role={role} size="md" />
             <div className="min-w-0 flex-1 space-y-0.5">
               <div className="flex items-center gap-2">
-                <p className="truncate text-sm font-semibold text-navy">
+                <p className="truncate text-sm font-semibold text-indigo">
                   {name}
                 </p>
                 <Badge
@@ -140,14 +140,14 @@ export function ProfileMenu({
                   className={cn(
                     "shrink-0 rounded-full px-2 py-0 text-[10px] font-semibold",
                     isOfficial
-                      ? "border-teal-border bg-teal-soft text-teal"
-                      : "border-border-strong bg-card text-navy",
+                      ? "border-ochre-border bg-ochre-soft text-ochre-fg"
+                      : "border-indigo-border bg-indigo-soft text-indigo",
                   )}
                 >
                   {roleLabel}
                 </Badge>
               </div>
-              <p className="truncate text-xs text-muted-foreground" title={email}>
+              <p className="truncate text-xs text-text-muted" title={email}>
                 {email}
               </p>
             </div>
@@ -159,9 +159,9 @@ export function ProfileMenu({
               href="/profile"
               role="menuitem"
               onClick={() => setOpen(false)}
-              className="group flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium text-foreground transition-[background-color,color] duration-150 ease-out hover:bg-teal-soft hover:text-navy focus-visible:bg-teal-soft focus-visible:text-navy focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal/50"
+              className="group flex w-full items-center gap-2.5 rounded-sm px-3 py-2 text-xs font-medium text-charcoal transition-colors duration-150 hover:bg-surface-alt hover:text-indigo focus-visible:bg-surface-alt focus-visible:text-indigo focus-visible:outline-none"
             >
-              <User className="size-4 text-muted-foreground transition-transform duration-150 group-hover:scale-110 group-hover:text-teal motion-reduce:group-hover:scale-100" />
+              <User className="size-4 text-text-muted group-hover:text-ochre" />
               <span>My Profile</span>
             </Link>
 
@@ -170,16 +170,16 @@ export function ProfileMenu({
                 href="/authority"
                 role="menuitem"
                 onClick={() => setOpen(false)}
-                className="group flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium text-foreground transition-[background-color,color] duration-150 ease-out hover:bg-teal-soft hover:text-navy focus-visible:bg-teal-soft focus-visible:text-navy focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal/50"
+                className="group flex w-full items-center gap-2.5 rounded-sm px-3 py-2 text-xs font-medium text-charcoal transition-colors duration-150 hover:bg-surface-alt hover:text-indigo focus-visible:bg-surface-alt focus-visible:text-indigo focus-visible:outline-none"
               >
-                <ShieldCheck className="size-4 text-muted-foreground transition-transform duration-150 group-hover:scale-110 group-hover:text-teal motion-reduce:group-hover:scale-100" />
+                <ShieldCheck className="size-4 text-text-muted group-hover:text-ochre" />
                 <span>Dashboard</span>
               </Link>
             )}
           </div>
 
           {/* Sign Out Action */}
-          <div className="border-t border-border/80 p-1.5">
+          <div className="border-t border-border p-1.5">
             <button
               type="button"
               role="menuitem"
@@ -188,9 +188,9 @@ export function ProfileMenu({
                 setOpen(false);
                 onSignOut();
               }}
-              className="group flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-semibold text-severity-critical-fg transition-[background-color,color,transform] duration-150 ease-out hover:bg-severity-critical-bg focus-visible:bg-severity-critical-bg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-destructive/50 active:scale-[0.98] motion-reduce:active:scale-100"
+              className="group flex w-full cursor-pointer items-center gap-2.5 rounded-sm px-3 py-2 text-xs font-semibold text-clay-fg transition-colors duration-150 hover:bg-clay-soft focus-visible:bg-clay-soft focus-visible:outline-none"
             >
-              <LogOut className="size-4 transition-transform duration-150 group-hover:translate-x-0.5 motion-reduce:group-hover:translate-x-0" />
+              <LogOut className="size-4 text-clay" />
               <span>Sign out</span>
             </button>
           </div>

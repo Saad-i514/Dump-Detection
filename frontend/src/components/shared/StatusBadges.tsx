@@ -29,24 +29,24 @@ const STATUS_CONFIG: Record<
   PENDING: {
     label: "Pending",
     classes:
-      "border-severity-low-border bg-severity-low-bg text-severity-low-fg",
+      "border-ochre-border bg-ochre-soft text-ochre-fg",
     Icon: Clock,
   },
   IN_PROGRESS: {
     label: "In Progress",
     classes:
-      "border-severity-medium-border bg-severity-medium-bg text-severity-medium-fg",
+      "border-indigo-border bg-indigo-soft text-indigo",
     Icon: Wrench,
   },
   NEEDS_REVIEW: {
     label: "Needs Review",
     classes:
-      "border-severity-high-border bg-severity-high-bg text-severity-high-fg",
+      "border-clay-border bg-clay-soft text-clay-fg",
     Icon: AlertCircle,
   },
   RESOLVED: {
     label: "Resolved",
-    classes: "border-teal-border bg-teal-soft text-teal",
+    classes: "border-sage-border bg-sage-soft text-sage-fg",
     Icon: CheckCircle2,
   },
 };

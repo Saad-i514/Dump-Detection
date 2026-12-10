@@ -41,7 +41,7 @@ export function AuthGuard({
     return (
       <div className="mx-auto flex min-h-[60vh] max-w-md items-center justify-center px-4 py-12">
         <div className="flex flex-col items-center gap-3 text-center text-muted-foreground">
-          <Loader2 className="size-6 animate-spin text-teal" />
+          <Loader2 className="size-6 animate-spin text-ochre" />
           <p className="text-sm font-medium">
             {status === "loading"
               ? "Verifying session..."
@@ -99,7 +99,7 @@ export function AuthGuard({
                   logout();
                   router.replace("/login?next=/authority");
                 }}
-                className="gap-1.5 bg-navy text-white hover:bg-navy-hover"
+                className="gap-1.5"
               >
                 <LogOut className="size-4" />
                 <span>Sign out</span>
@@ -108,7 +108,7 @@ export function AuthGuard({
                 href="/citizen"
                 className={cn(
                   buttonVariants({ variant: "outline" }),
-                  "gap-1.5 bg-white",
+                  "gap-1.5",
                 )}
               >
                 <Users className="size-4" />

@@ -62,7 +62,7 @@ function DetectionSvgOverlay({
         const [x1, y1, x2, y2] = detection.bbox;
         const boxWidth = Math.max(0, x2 - x1);
         const boxHeight = Math.max(0, y2 - y1);
-        const color = detection.severity_hex || "#EF4444";
+        const color = detection.severity_hex || "#A75B41";
         const strokeWidth = Math.max(2, width * 0.004);
 
         const label = `${detection.code} ${detection.class_name} (${Math.round(
@@ -103,10 +103,10 @@ function DetectionSvgOverlay({
             <text
               x={pillX + padX}
               y={pillY + pillHeight * 0.72}
-              fill="#FFFFFF"
+              fill="#FBF7EF"
               fontSize={fontSize}
               fontWeight="600"
-              fontFamily="Inter, ui-sans-serif, system-ui, sans-serif"
+              fontFamily="var(--font-sans)"
             >
               {label}
             </text>
@@ -187,7 +187,7 @@ export function AnnotatedImageViewer({
     <div className={cn("space-y-2.5", className)}>
       {(validDetections.length > 0 || canExpand) && (
         <div className="flex items-center justify-between gap-2">
-          <span className="text-xs font-medium text-slate-600">
+          <span className="text-xs font-medium text-text-muted">
             {validDetections.length > 0
               ? `${validDetections.length} ${
                   validDetections.length === 1 ? "defect" : "defects"
@@ -201,7 +201,7 @@ export function AnnotatedImageViewer({
                 variant="outline"
                 size="sm"
                 onClick={() => setShowBoxes((prev) => !prev)}
-                className="h-8 gap-1.5 bg-white text-xs"
+                className="h-8 gap-1.5 bg-surface text-xs"
               >
                 {showBoxes ? (
                   <>
@@ -222,7 +222,7 @@ export function AnnotatedImageViewer({
                 variant="outline"
                 size="sm"
                 onClick={() => setExpanded(true)}
-                className="h-8 gap-1.5 bg-white text-xs"
+                className="h-8 gap-1.5 bg-surface text-xs"
               >
                 <Maximize2 className="size-3.5" />
                 <span>Expand</span>
@@ -234,37 +234,37 @@ export function AnnotatedImageViewer({
 
       <div
         className={cn(
-          "relative overflow-hidden rounded-xl border border-slate-200",
+          "relative overflow-hidden rounded-md border border-border",
           allImagesFailed || !activeSrc
-            ? "w-full bg-slate-900"
+            ? "w-full bg-indigo"
             : "mx-auto w-fit max-w-full bg-transparent",
         )}
       >
         {allImagesFailed || !activeSrc ? (
-          <div className="flex min-h-[240px] w-full flex-col overflow-hidden bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900">
+          <div className="flex min-h-[240px] w-full flex-col overflow-hidden bg-gradient-to-br from-indigo via-indigo-hover to-indigo-active">
             <div className="relative aspect-video w-full overflow-hidden">
               {/* Subtle asphalt inspection grid */}
               <div
                 className="pointer-events-none absolute inset-0 opacity-20"
                 style={{
                   backgroundImage:
-                    "linear-gradient(to right, rgba(148,163,184,0.3) 1px, transparent 1px), linear-gradient(to bottom, rgba(148,163,184,0.3) 1px, transparent 1px)",
+                    "linear-gradient(to right, rgba(227,218,202,0.35) 1px, transparent 1px), linear-gradient(to bottom, rgba(227,218,202,0.35) 1px, transparent 1px)",
                   backgroundSize: "32px 32px",
                 }}
               />
 
               {/* Top badge */}
               <div className="relative z-10 flex items-center justify-between px-3 py-2">
-                <span className="inline-flex items-center gap-1.5 rounded-md bg-slate-950/75 px-2 py-1 text-[11px] font-medium text-slate-200 ring-1 ring-white/10">
-                  <ScanSearch className="size-3 text-emerald-400" />
+                <span className="inline-flex items-center gap-1.5 rounded-sm bg-indigo-active/80 px-2 py-1 text-[11px] font-medium text-on-dark ring-1 ring-on-dark/15">
+                  <ScanSearch className="size-3 text-ochre" />
                   <span>YOLO AI Detection Canvas</span>
                 </span>
-                <span className="font-mono text-[10px] text-slate-400">
+                <span className="font-mono text-[10px] text-on-dark/70">
                   {fallbackCanvasDims.width}×{fallbackCanvasDims.height}
                 </span>
               </div>
 
-              {/* Render exact YOLO bounding boxes on dark asphalt canvas */}
+              {/* Render exact YOLO bounding boxes on dark canvas */}
               {showBoxes && validDetections.length > 0 && (
                 <DetectionSvgOverlay
                   detections={validDetections}
@@ -275,30 +275,30 @@ export function AnnotatedImageViewer({
             </div>
 
             {/* Detection summary pills below canvas in normal flow */}
-            <div className="flex flex-wrap items-center gap-1.5 border-t border-white/10 bg-slate-950/90 px-3 py-2">
+            <div className="flex flex-wrap items-center gap-1.5 border-t border-on-dark/12 bg-indigo-active/90 px-3 py-2">
               {validDetections.length > 0 ? (
                 validDetections.map((det, idx) => (
                   <span
                     key={`${det.code}-${idx}`}
-                    className="inline-flex items-center gap-1.5 rounded-md bg-slate-900 px-2 py-0.5 text-[11px] font-medium text-slate-100 ring-1 ring-white/10"
+                    className="inline-flex items-center gap-1.5 rounded-sm bg-indigo px-2 py-0.5 text-[11px] font-medium text-on-dark ring-1 ring-on-dark/15"
                   >
                     <span
                       className="size-2 rounded-full"
                       style={{
-                        backgroundColor: det.severity_hex || "#EF4444",
+                        backgroundColor: det.severity_hex || "#A75B41",
                       }}
                     />
-                    <span className="font-mono text-[10px] text-slate-300">
+                    <span className="font-mono text-[10px] text-on-dark/80">
                       {det.code}
                     </span>
                     <span>{det.class_name}</span>
-                    <span className="font-mono text-[10px] text-slate-400">
+                    <span className="font-mono text-[10px] text-on-dark/65">
                       {Math.round(det.confidence * 100)}% · {det.severity_level}
                     </span>
                   </span>
                 ))
               ) : (
-                <span className="text-[11px] text-slate-400">
+                <span className="text-[11px] text-on-dark/70">
                   AI Inspection Frame — No bounding boxes recorded
                 </span>
               )}
@@ -359,7 +359,7 @@ export function AnnotatedImageViewer({
                     variant="outline"
                     size="sm"
                     onClick={() => setShowBoxes((prev) => !prev)}
-                    className="h-8 gap-1.5 bg-white text-xs"
+                    className="h-8 gap-1.5 bg-surface text-xs"
                   >
                     {showBoxes ? (
                       <>
@@ -377,7 +377,7 @@ export function AnnotatedImageViewer({
               </div>
             </DialogHeader>
 
-            <div className="relative flex items-center justify-center overflow-hidden rounded-xl border border-slate-200 bg-slate-950/95">
+            <div className="relative flex items-center justify-center overflow-hidden rounded-md border border-border bg-indigo-active/95">
               <div className="relative mx-auto w-fit max-w-full">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img

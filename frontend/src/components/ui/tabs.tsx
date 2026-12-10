@@ -73,7 +73,7 @@ function TabsIndicator({ className, ...props }: TabsPrimitive.Indicator.Props) {
     <TabsPrimitive.Indicator
       data-slot="tabs-indicator"
       className={cn(
-        "pointer-events-none absolute left-[var(--active-tab-left)] top-[var(--active-tab-top)] z-0 h-[var(--active-tab-height)] w-[var(--active-tab-width)] rounded-full bg-teal shadow-button-hover transition-[left,top,width,height] duration-250 ease-out motion-reduce:transition-none",
+        "pointer-events-none absolute left-[var(--active-tab-left)] top-[var(--active-tab-top)] z-0 h-[var(--active-tab-height)] w-[var(--active-tab-width)] rounded-sm bg-ochre shadow-xs transition-[left,top,width,height] duration-200 ease-out motion-reduce:transition-none",
         className
       )}
       {...props}

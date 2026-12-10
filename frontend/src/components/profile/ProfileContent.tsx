@@ -103,7 +103,7 @@ export function ProfileContent() {
             size="sm"
             onClick={handleSignOut}
             aria-label="Sign out"
-            className="h-8 gap-1.5 rounded-full border border-white/20 bg-white/10 px-3.5 text-xs font-medium text-white hover:-translate-y-0.5 hover:border-teal hover:bg-teal hover:text-white hover:shadow-button-hover focus-visible:ring-2 focus-visible:ring-teal focus-visible:ring-offset-1 focus-visible:ring-offset-navy"
+            className="h-8 gap-1.5 rounded-sm border-on-dark/25 bg-on-dark/10 px-3.5 text-xs font-medium text-on-dark hover:border-ochre/70 hover:bg-on-dark/15 hover:text-on-dark"
           >
             <LogOut className="size-3.5" />
             <span>Sign out</span>
@@ -124,7 +124,7 @@ export function ProfileContent() {
               />
               <div className="min-w-0 space-y-1">
                 <div className="flex flex-wrap items-center gap-2">
-                  <h2 className="truncate text-xl font-bold tracking-tight text-navy">
+                  <h2 className="font-heading truncate text-xl font-semibold tracking-tight text-indigo">
                     {session.name}
                   </h2>
                   <Badge
@@ -132,15 +132,15 @@ export function ProfileContent() {
                     className={cn(
                       "rounded-full px-2.5 py-0.5 text-xs font-semibold",
                       isOfficial
-                        ? "border-teal-border bg-teal-soft text-teal"
-                        : "border-border-strong bg-surface-subtle text-navy",
+                        ? "border-ochre-border bg-ochre-soft text-ochre-fg"
+                        : "border-indigo-border bg-indigo-soft text-indigo",
                     )}
                   >
                     {roleLabel}
                   </Badge>
                 </div>
-                <p className="flex items-center gap-1.5 truncate text-sm text-muted-foreground">
-                  <Mail className="size-3.5 shrink-0 text-teal" />
+                <p className="flex items-center gap-1.5 truncate text-sm text-text-muted">
+                  <Mail className="size-3.5 shrink-0 text-ochre" />
                   <span className="truncate">{session.email}</span>
                 </p>
               </div>
@@ -179,11 +179,11 @@ export function ProfileContent() {
           <Card className="border-border bg-card shadow-card">
             <CardHeader className="border-b border-border/70 pb-4">
               <div className="flex items-center gap-3">
-                <div className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-teal-border bg-teal-soft text-teal shadow-xs">
+                <div className="flex size-10 shrink-0 items-center justify-center rounded-sm border border-ochre-border bg-ochre-soft text-ochre-fg shadow-xs">
                   <ShieldCheck className="size-5" />
                 </div>
                 <div>
-                  <CardTitle className="text-base font-semibold text-navy">
+                  <CardTitle className="font-heading text-base font-semibold text-indigo">
                     Authority Operations Access
                   </CardTitle>
                   <CardDescription className="text-xs text-muted-foreground">
@@ -350,12 +350,12 @@ function CitizenComplaintsSection({ email }: { email: string }) {
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="space-y-1">
             <div className="flex items-center gap-2">
-              <CardTitle className="text-lg font-semibold text-navy">
+              <CardTitle className="font-heading text-lg font-semibold text-indigo">
                 My Complaints
               </CardTitle>
               <Badge
                 variant="outline"
-                className="rounded-full border-teal-border bg-teal-soft font-mono text-xs text-teal"
+                className="rounded-full border-ochre-border bg-ochre-soft font-mono text-xs text-ochre-fg"
               >
                 {savedCodes.length}
               </Badge>
@@ -389,7 +389,7 @@ function CitizenComplaintsSection({ email }: { email: string }) {
           className="flex flex-col gap-2.5 sm:flex-row"
         >
           <div className="group relative flex-1">
-            <Ticket className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-subtle-foreground transition-colors duration-200 group-hover:text-teal group-focus-within:text-teal" />
+            <Ticket className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-text-muted transition-colors duration-200 group-hover:text-ochre group-focus-within:text-ochre" />
             <Input
               type="text"
               value={manualCode}
@@ -397,13 +397,13 @@ function CitizenComplaintsSection({ email }: { email: string }) {
               placeholder="Add a ticket by code (e.g. RD-2026-0002 or ID)"
               aria-label="Add a ticket by code"
               disabled={adding}
-              className="h-10 rounded-full bg-white pl-10 pr-4 text-sm"
+              className="h-10 rounded-sm bg-surface pl-10 pr-4 text-sm"
             />
           </div>
           <Button
             type="submit"
             disabled={adding}
-            className="h-10 gap-1.5 rounded-full px-5 text-xs font-medium"
+            className="h-10 gap-1.5 rounded-sm px-5 text-xs font-medium"
           >
             {adding ? (
               <>
@@ -422,21 +422,21 @@ function CitizenComplaintsSection({ email }: { email: string }) {
         {addError && (
           <Alert
             variant="destructive"
-            className="border-severity-critical-border bg-severity-critical-bg text-severity-critical-fg"
+            className="border-clay-border bg-clay-soft text-clay-fg"
           >
             <AlertCircle className="size-4" />
             <AlertTitle>Could not add ticket</AlertTitle>
-            <AlertDescription className="text-severity-critical-fg/90">
+            <AlertDescription className="text-clay-fg/90">
               {addError}
             </AlertDescription>
           </Alert>
         )}
 
         {addSuccess && (
-          <Alert className="border-emerald-200 bg-emerald-50 text-emerald-950">
-            <CheckCircle2 className="size-4 text-emerald-700" />
+          <Alert className="border-sage-border bg-sage-soft text-sage-fg">
+            <CheckCircle2 className="size-4 text-sage" />
             <AlertTitle>Ticket added</AlertTitle>
-            <AlertDescription className="text-emerald-900">
+            <AlertDescription className="text-sage-fg/90">
               {addSuccess}
             </AlertDescription>
           </Alert>
@@ -466,12 +466,12 @@ function CitizenComplaintsSection({ email }: { email: string }) {
             )}
           </div>
         ) : entries.length === 0 ? (
-          <div className="flex flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-border-strong bg-surface-subtle/30 px-6 py-12 text-center">
-            <div className="flex size-12 items-center justify-center rounded-full border border-teal-border bg-teal-soft text-teal shadow-xs">
+          <div className="flex flex-col items-center justify-center gap-3 rounded-md border border-dashed border-border-strong bg-surface-alt/60 px-6 py-12 text-center">
+            <div className="flex size-12 items-center justify-center rounded-full border border-ochre-border bg-ochre-soft text-ochre-fg shadow-xs">
               <Camera className="size-5" />
             </div>
             <div className="space-y-1">
-              <h3 className="text-sm font-semibold text-navy">
+              <h3 className="font-heading text-base font-semibold text-indigo">
                 You haven&apos;t reported anything yet
               </h3>
               <p className="max-w-md text-xs leading-relaxed text-muted-foreground">
@@ -498,15 +498,15 @@ function CitizenComplaintsSection({ email }: { email: string }) {
                 return (
                   <li
                     key={entry.code}
-                    className="flex flex-col gap-3 rounded-xl border border-severity-critical-border/70 bg-severity-critical-bg/50 p-4 sm:flex-row sm:items-center sm:justify-between"
+                    className="flex flex-col gap-3 rounded-md border border-clay-border bg-clay-soft/60 p-4 sm:flex-row sm:items-center sm:justify-between"
                   >
                     <div className="flex items-start gap-2.5">
-                      <AlertCircle className="mt-0.5 size-4 shrink-0 text-severity-critical-fg" />
+                      <AlertCircle className="mt-0.5 size-4 shrink-0 text-clay-fg" />
                       <div className="min-w-0 space-y-0.5">
-                        <p className="font-mono text-sm font-semibold text-severity-critical-fg">
+                        <p className="font-mono text-sm font-semibold text-clay-fg">
                           {entry.code}
                         </p>
-                        <p className="text-xs text-severity-critical-fg/90">
+                        <p className="text-xs text-clay-fg/90">
                           {entry.error}
                         </p>
                       </div>
@@ -516,7 +516,7 @@ function CitizenComplaintsSection({ email }: { email: string }) {
                         href={`/citizen?tab=track&q=${encodeURIComponent(entry.code)}`}
                         className={cn(
                           buttonVariants({ variant: "outline", size: "sm" }),
-                          "h-8 rounded-full bg-white px-3 text-xs",
+                          "h-8 rounded-sm px-3 text-xs",
                         )}
                       >
                         Try in Tracker
@@ -528,7 +528,7 @@ function CitizenComplaintsSection({ email }: { email: string }) {
                         aria-label={`Remove ${entry.code} from saved list`}
                         title="Remove from list"
                         onClick={() => handleRemoveSaved(entry.code)}
-                        className="rounded-full text-severity-critical-fg hover:bg-severity-critical-bg"
+                        className="rounded-sm border-transparent text-clay-fg hover:bg-clay-soft"
                       >
                         <Trash2 className="size-3.5" />
                       </Button>
@@ -545,24 +545,24 @@ function CitizenComplaintsSection({ email }: { email: string }) {
               return (
                 <li
                   key={ticket.ticket_code}
-                  className="group flex flex-col gap-3 rounded-xl border border-border bg-card p-4 shadow-xs transition-[transform,border-color,box-shadow,background-color] duration-200 ease-out hover:-translate-y-0.5 hover:border-teal hover:shadow-card-hover motion-reduce:hover:translate-y-0 sm:flex-row sm:items-center sm:justify-between"
+                  className="group flex flex-col gap-3 rounded-md border border-border bg-surface p-4 shadow-xs transition-[transform,border-color,box-shadow] duration-200 ease-out hover:-translate-y-0.5 hover:border-ochre-border hover:shadow-card-hover motion-reduce:hover:translate-y-0 sm:flex-row sm:items-center sm:justify-between"
                 >
                   <div className="min-w-0 space-y-1.5">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-mono text-sm font-bold text-navy">
+                      <span className="font-mono text-sm font-bold text-indigo">
                         {ticket.ticket_code}
                       </span>
                       <StatusBadge status={ticket.status} />
                       <SeverityBadge severity={ticket.severity_level} />
                     </div>
 
-                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
+                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-text-muted">
                       <span className="flex min-w-0 items-center gap-1">
-                        <MapPin className="size-3.5 shrink-0 text-teal" />
+                        <MapPin className="size-3.5 shrink-0 text-ochre" />
                         <span className="truncate">{locationText}</span>
                       </span>
                       <span className="flex shrink-0 items-center gap-1">
-                        <CalendarClock className="size-3.5 shrink-0 text-subtle-foreground" />
+                        <CalendarClock className="size-3.5 shrink-0 text-text-muted" />
                         <span>{formatDate(ticket.created_at)}</span>
                       </span>
                     </div>
@@ -573,7 +573,7 @@ function CitizenComplaintsSection({ email }: { email: string }) {
                       href={`/citizen?tab=track&q=${encodeURIComponent(ticket.ticket_code)}`}
                       className={cn(
                         buttonVariants({ variant: "outline", size: "sm" }),
-                        "h-8 gap-1.5 rounded-full border-border-strong bg-card px-3.5 text-xs font-medium text-navy hover:border-teal hover:bg-teal hover:text-white hover:shadow-button-hover",
+                        "h-8 gap-1.5 rounded-sm px-3.5 text-xs font-medium",
                       )}
                     >
                       <span>View in Tracker</span>
